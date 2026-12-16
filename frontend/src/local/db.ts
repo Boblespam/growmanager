@@ -118,6 +118,31 @@ async function migrate(conn: SQLiteDBConnection): Promise<void> {
                          AND LOWER(COALESCE(g.types_graines, '')) LIKE '%gul%')
         );`, false)
     }
+    if (current < 7 && current > 0) {
+      // Arrosages « toutes les plantes » : volume_l contenait le TOTAL sur chaque action par plante
+      // (miroir de _fix_volumes_arrosage_par_plante backend). Remise au format par plante.
+      const res7 = await conn.query(`SELECT id_action, parametres FROM "ActionCalendrier"
+        WHERE type_action IN ('arrosage_eau','arrosage_engrais','arrosage_tco')
+          AND global_culture = 0 AND id_plant IS NOT NULL AND parametres IS NOT NULL;`)
+      for (const r of (res7.values ?? []) as { id_action: number; parametres: unknown }[]) {
+        let p: Record<string, any>
+        try { p = typeof r.parametres === 'string' ? JSON.parse(r.parametres) : { ...(r.parametres as object) } } catch { continue }
+        if (!p || p.volume_total_l != null) continue
+        const vol = Number(p.volume_l) || 0
+        const par = Number(p.volume_par_plante_l) || 0
+        if (par <= 0 || vol <= par * 1.05) continue
+        const ratio = vol / par
+        p.volume_total_l = vol
+        p.volume_l = par
+        if (Array.isArray(p.produits_calcules)) {
+          p.produits_calcules = p.produits_calcules.map((x: any) =>
+            x && typeof x === 'object' && x.quantite != null
+              ? { ...x, quantite: Math.round((Number(x.quantite) / ratio) * 10000) / 10000 } : x)
+        }
+        await conn.run('UPDATE "ActionCalendrier" SET parametres = ? WHERE id_action = ?',
+          [JSON.stringify(p), r.id_action], false)
+      }
+    }
     await conn.execute(`PRAGMA user_version = ${SCHEMA_VERSION};`, false)
   }
   // Seeds (AppSettings + listes paramétrables) — idempotent, comme au démarrage du backend

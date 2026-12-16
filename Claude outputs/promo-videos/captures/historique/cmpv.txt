@@ -1,0 +1,204 @@
+Comparaison inter-cultures
+
+Sélectionnez 2 ou 3 cultures pour les comparer côte-à-côte
+
+Réinitialiser
+2 cultures sélectionnées
+Multivar x14 - 2026
+Terminée
+Multivar x6 - 2026
+Terminée
+Tableau comparatif
+Métrique	
+Multivar x14 - 2026
+Terminée
+	
+Multivar x6 - 2026
+Terminée
+
+Statut	Terminée	Terminée
+Variétés	Mimosa x Orange Punch, Starfire OG, Designer Cake, Tropical Jam, Lemon Tree 2.0, Pink Sunset, B-45, Biscotti, BISCO 75-11, Tropicanna Banana, GTX 75-11, Black Cherry Gushers, Sour Diesel, Purple Papaya Paradise	Critical Mango, Blue Sunset, Mandarine Jam, Purple Berry Muffinz, B-45
+Tente / espace	Grande Tente	Moyenne Tente
+Lampe(s)	The Frugal Four · 550W	FluxShield 300 · 110W, SP150 · 135W
+Puissance totale	550 W	245 W
+Type engrais	Aptus	LSO (Sol Vivant)
+TCO total	—	—
+Type éclairage	—	—
+Nb plantes	14	6
+Plantes récoltées	14	4
+Durée totale	117 j	116 j
+Phase végétative	46 j	59 j
+Phase floraison	71 j	57 j
+Rendement total	514 g★	92 g
+Rendement / plante	36,7 g★	23 g
+Vol. arrosage total	144,8 L	52 L
+Vol. arrosage engrais	97 L	26,5 L
+Coût total	283,22 €	105,73 €★
+Coût / gramme	0,55 €★	1,15 €
+Coût engrais	26,67 €	7,35 €
+Coût engrais / L	0,27 €/L	0,28 €/L
+Coût électricité	173,99 €	80,55 €
+Coût graines	82,56 €	17,83 €
+Détail coût engrais par recette
+— après correction du double-comptage
+Multivar x14 - 2026
+Aptus - Flo - Semaine 7
+Volume utilisé
+23 L
+Coût total
+7,54 €
+Coût / L
+0,33 €/L
+Nb arrosages
+46
+Aptus - Flo - Semaine 5
+Volume utilisé
+22 L
+Coût total
+6,23 €
+Coût / L
+0,28 €/L
+Nb arrosages
+43
+Aptus - Flo - Semaine 8
+Volume utilisé
+24 L
+Coût total
+5,21 €
+Coût / L
+0,22 €/L
+Nb arrosages
+19
+Aptus - Flo - Semaine 6
+Volume utilisé
+14 L
+Coût total
+4,36 €
+Coût / L
+0,31 €/L
+Nb arrosages
+27
+Aptus - Flo - Semaine 4
+Volume utilisé
+7 L
+Coût total
+2,06 €
+Coût / L
+0,29 €/L
+Nb arrosages
+1
+Aptus - Veg - Semaine 1
+Volume utilisé
+7 L
+Coût total
+1,26 €
+Coût / L
+0,18 €/L
+Nb arrosages
+1
+Multivar x6 - 2026
+Aptus - Flo - Semaine 5
+Volume utilisé
+9,5 L
+Coût total
+2,69 €
+Coût / L
+0,28 €/L
+Nb arrosages
+15
+Aptus - Flo - Semaine 7
+Volume utilisé
+6,5 L
+Coût total
+2,13 €
+Coût / L
+0,33 €/L
+Nb arrosages
+11
+Aptus - Flo - Semaine 6
+Volume utilisé
+4 L
+Coût total
+1,25 €
+Coût / L
+0,31 €/L
+Nb arrosages
+7
+Aptus - Flo - Semaine 4
+Volume utilisé
+3 L
+Coût total
+0,88 €
+Coût / L
+0,29 €/L
+Nb arrosages
+1
+Aptus - Flo - Semaine 8
+Volume utilisé
+1,5 L
+Coût total
+0,33 €
+Coût / L
+0,22 €/L
+Nb arrosages
+2
+Eau + melasse
+Volume utilisé
+2 L
+Coût total
+0,07 €
+Coût / L
+0,04 €/L
+Nb arrosages
+1
+Volume d'arrosage cumulé
+— offset jours depuis J0
+0
+10
+30
+50
+70
+90
+113
+Jours depuis J0
+0ml
+40.0L
+80.0L
+120.0L
+160.0L
+Multivar x14 - 2026Multivar x6 - 2026
+Coûts comparés
+Multivar x14 - 2026
+Total
+283,22 €
+Électricité
+173,99 €
+Engrais
+26,67 €
+Graines
+82,56 €
+/ gramme
+0,55 €
+Vol. arrosé total
+144,8 L
+dont arrosage engrais
+97 L
+Coût engrais / L
+0,27 €/L
+Multivar x6 - 2026
+Total
+105,73 €
+Électricité
+80,55 €
+Engrais
+7,35 €
+Graines
+17,83 €
+/ gramme
+1,15 €
+Vol. arrosé total
+52 L
+dont arrosage engrais
+26,5 L
+Coût engrais / L
+0,28 €/L

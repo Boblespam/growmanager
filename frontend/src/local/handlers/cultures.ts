@@ -676,6 +676,28 @@ route('GET', '/cultures/:id/calendrier', async ({ params, query: q }) => {
   return { data: await Promise.all(actions.map(enrichAction)) }
 })
 
+const ARROSAGE_ACTION_TYPES = ['arrosage_eau', 'arrosage_engrais', 'arrosage_tco']
+
+/** Miroir de _params_arrosage_par_plante (backend) : un arrosage « toute la culture » éclaté
+ *  en une action par plante porte le volume PAR PLANTE, sinon stats / coûts / stock comptent
+ *  le total N fois. volume_total_l garde le volume réellement versé. */
+function paramsArrosageParPlante(typeAction: unknown, parametres: unknown, nb: number): unknown {
+  if (!ARROSAGE_ACTION_TYPES.includes(String(typeAction)) || nb <= 0 || !parametres || typeof parametres !== 'object') return parametres
+  const p = { ...(parametres as Row) }
+  if (p.volume_total_l != null) return p
+  const total = Number(p.volume_l) || 0
+  if (total <= 0) return p
+  const par = Math.round((total / nb) * 10000) / 10000
+  Object.assign(p, { volume_l: par, volume_par_plante_l: par, volume_total_l: total, nb_plantes: nb })
+  if (Array.isArray(p.produits_calcules)) {
+    p.produits_calcules = (p.produits_calcules as Row[]).map(x =>
+      x && typeof x === 'object' && x.quantite != null
+        ? { ...x, quantite: Math.round((Number(x.quantite) / nb) * 10000) / 10000 }
+        : x)
+  }
+  return p
+}
+
 async function insertAction(cultureId: number, plantId: number | null, p: Row, globalCulture: boolean): Promise<Row> {
   const id = await insert('ActionCalendrier', {
     id_culture: cultureId,
@@ -707,8 +729,9 @@ route('POST', '/cultures/:id/actions', async ({ params, body }) => {
       `SELECT * FROM "Plant" WHERE id_culture = ? AND statut NOT IN ('recolte','curing','prete','abandonne','wpff')`,
       [cultureId])
     const created: Row[] = []
+    const pPlante = { ...p, parametres: paramsArrosageParPlante(p.type_action, p.parametres, plants.length) }
     for (const pl of plants) {
-      const action = await insertAction(cultureId, Number(pl.id_plant), p, false)
+      const action = await insertAction(cultureId, Number(pl.id_plant), pPlante, false)
       await handleActionEffects(action, culture)
       created.push(action)
     }
@@ -815,7 +838,8 @@ route('GET', '/cultures/:id/stats', async ({ params }) => {
         j = { date: d, volume_l: 0, volume_eau_l: 0, volume_engrais_l: 0, volume_tco_l: 0, nb_actions: 0, plantes: new Set(), global: false }
         parJour.set(d, j)
       }
-      const vol = Number(params2.volume_l) || 0
+      // Action par plante : volume_par_plante_l fait foi (anciennes actions « toute la culture » = total)
+      const vol = Number(a.id_plant && params2.volume_par_plante_l ? params2.volume_par_plante_l : params2.volume_l) || 0
       j.volume_l += vol
       j[ARROSAGE_TYPES[type]] += vol
       j.nb_actions += 1

@@ -17,6 +17,13 @@ Versioning : [Semantic Versioning](https://semver.org/lang/fr/) — `MAJOR.MINOR
 
 ---
 
+## [3.20.1] - 2026-12-16
+
+### Corrigé
+- **Stats d'arrosage** : un arrosage saisi « toutes les plantes » était compté autant de fois qu'il y a de plantes (ex. 100 L affichés pour 10 L versés). Le stock d'engrais était lui aussi décompté plusieurs fois et le détail des produits gonflé dans le calendrier. Chaque plante reçoit maintenant sa part du volume, et l'historique existant est corrigé automatiquement au démarrage. Web et appli Android.
+
+---
+
 ## [3.20.0] - 2026-12-03
 
 ### Ajouté

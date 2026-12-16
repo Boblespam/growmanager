@@ -2523,6 +2523,37 @@ def get_calendrier(
     return [_enrich_action(a, db) for a in actions]
 
 
+ARROSAGE_ACTION_TYPES = ("arrosage_eau", "arrosage_engrais", "arrosage_tco")
+
+
+def _params_arrosage_par_plante(type_action: str, parametres: dict | None, nb: int) -> dict | None:
+    """Un arrosage « toute la culture » est éclaté en une action par plante : chaque action
+    doit porter le volume PAR PLANTE (même convention que la saisie plante par plante),
+    sinon stats, coûts et déduction de stock comptent le volume total N fois.
+    volume_total_l garde le volume réellement versé (affichage calendrier)."""
+    if type_action not in ARROSAGE_ACTION_TYPES or nb <= 0 or not parametres:
+        return parametres
+    p = dict(parametres)
+    if p.get("volume_total_l") is not None:
+        return p  # déjà au format par plante
+    try:
+        total = float(p.get("volume_l") or 0)
+    except (TypeError, ValueError):
+        return p
+    if total <= 0:
+        return p
+    par = round(total / nb, 4)
+    p.update(volume_l=par, volume_par_plante_l=par, volume_total_l=total, nb_plantes=nb)
+    prods = p.get("produits_calcules")
+    if isinstance(prods, list):
+        p["produits_calcules"] = [
+            {**x, "quantite": round(float(x["quantite"]) / nb, 4)}
+            if isinstance(x, dict) and x.get("quantite") is not None else x
+            for x in prods
+        ]
+    return p
+
+
 @router.post("/{culture_id}/actions", response_model=list[ActionRead], status_code=201)
 def create_action(culture_id: int, payload: ActionCreate, db: Session = Depends(get_db)):
     culture = db.query(Culture).filter(Culture.id_culture == culture_id).first()
@@ -2557,13 +2588,14 @@ def create_action(culture_id: int, payload: ActionCreate, db: Session = Depends(
             ~Plant.statut.in_(statuts_exclus),
         ).all()
         created = []
+        params_plante = _params_arrosage_par_plante(payload.type_action, payload.parametres, len(plants_cibles))
         for pl in plants_cibles:
             action = ActionCalendrier(
                 id_culture=culture_id,
                 id_plant=pl.id_plant,
                 date_action=payload.date_action,
                 type_action=payload.type_action,
-                parametres=payload.parametres,
+                parametres=params_plante,
                 note=payload.note,
                 global_culture=False,
             )
@@ -2727,15 +2759,17 @@ def get_stats(culture_id: int, db: Session = Depends(get_db)):
 
         elif a.type_action in ARROSAGE_TYPES:
             # Un arrosage = une journée : on regroupe toutes les actions du même jour
-            # (une action par plante, ou une action globale). volume_l est le volume
-            # par plante pour une action individuelle, le total pour une action globale,
-            # donc la somme des volume_l donne bien le total versé dans la journée.
+            # (une action par plante, ou une action globale). On somme le volume par
+            # plante des actions individuelles et le total des actions globales.
             jour = arrosages_par_jour.setdefault(d, {
                 "date": d, "volume_l": 0.0, "volume_eau_l": 0.0, "volume_engrais_l": 0.0,
                 "volume_tco_l": 0.0, "nb_actions": 0, "_plantes": set(), "global": False,
             })
+            # Action par plante : volume_par_plante_l fait foi (les anciennes actions
+            # « toute la culture » éclatées portaient le TOTAL dans volume_l).
+            raw = params.get("volume_par_plante_l") if (a.id_plant and params.get("volume_par_plante_l")) else params.get("volume_l")
             try:
-                vol_l = float(params.get("volume_l") or 0)
+                vol_l = float(raw or 0)
             except (TypeError, ValueError):
                 vol_l = 0.0
             jour["volume_l"] += vol_l

@@ -65,6 +65,40 @@ def _migrate_sexe_plantes(conn):
     ))
 
 
+def _fix_volumes_arrosage_par_plante(conn):
+    """Les arrosages saisis « toutes les plantes » étaient éclatés en une action par plante
+    portant le volume TOTAL dans volume_l (stats ×N, stock d'engrais déduit N fois).
+    Remise au format par plante : volume_total_l = ancien volume_l, volume_l = volume par plante,
+    produits_calcules ramenés à 1 plante. Idempotent : les lignes corrigées ont volume_total_l."""
+    import json
+    rows = conn.execute(text(
+        "SELECT id_action, parametres FROM ActionCalendrier "
+        "WHERE type_action IN ('arrosage_eau', 'arrosage_engrais', 'arrosage_tco') "
+        "AND global_culture = 0 AND id_plant IS NOT NULL AND parametres IS NOT NULL"
+    )).fetchall()
+    for id_action, raw in rows:
+        try:
+            p = json.loads(raw) if isinstance(raw, str) else dict(raw)
+            if p.get("volume_total_l") is not None:
+                continue
+            vol, par = float(p.get("volume_l") or 0), float(p.get("volume_par_plante_l") or 0)
+        except (TypeError, ValueError):
+            continue
+        if par <= 0 or vol <= par * 1.05:
+            continue
+        ratio = vol / par
+        p["volume_total_l"] = vol
+        p["volume_l"] = par
+        if isinstance(p.get("produits_calcules"), list):
+            p["produits_calcules"] = [
+                {**x, "quantite": round(float(x["quantite"]) / ratio, 4)}
+                if isinstance(x, dict) and x.get("quantite") is not None else x
+                for x in p["produits_calcules"]
+            ]
+        conn.execute(text("UPDATE ActionCalendrier SET parametres = :p WHERE id_action = :id"),
+                     {"p": json.dumps(p, ensure_ascii=False), "id": id_action})
+
+
 def run_migrations():
     migrations = [
         ("Variete",          "lien_web",                 "ALTER TABLE Variete ADD COLUMN lien_web VARCHAR(500)"),
@@ -368,6 +402,12 @@ def run_migrations():
             ))
         except Exception:
             pass
+
+        # Migration : volumes des arrosages « toutes les plantes » ramenés au format par plante
+        try:
+            _fix_volumes_arrosage_par_plante(conn)
+        except Exception as e:
+            print(f"[migration] volumes arrosage par plante : {e}")
 
         conn.commit()
 

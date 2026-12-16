@@ -6,6 +6,15 @@ Format: `## [YYYY-MM-DD] <operation> | <description>`
 
 ---
 
+## [2026-12-16] Fix | Stats arrosage : volumes « toutes les plantes » comptés N fois
+
+Signalé par Pik : l'onglet Stats affichait 90 à 117 L par jour pour 10 à 13 L versés. Cause : l'éclatement d'un arrosage global en une action par plante recopiait le volume total dans `volume_l` de chaque action. Effets : stats ×N, stock d'engrais décompté N fois, produits du calendrier gonflés ×N. Correctif : normalisation par plante à la création (backend + local), stats basées sur `volume_par_plante_l`, migration idempotente des données existantes (backend `db_init`, SQLite local v7). Stock déjà décompté en trop non recrédité. `tsc` OK, migration testée sur copie des données de prod. Validé par Pik. Voir [[bugs/volumes-arrosage-toutes-plantes]].
+
+### Files modified
+- `backend/app/routers/cultures.py`, `backend/app/db_init.py`
+- `frontend/src/local/handlers/cultures.ts`, `frontend/src/local/db.ts`, `frontend/src/local/schema.ts`
+- `wiki/bugs/volumes-arrosage-toutes-plantes.md`, `wiki/index.md`, `wiki/log.md`, `CHANGELOG.md`
+
 ## [2026-12-03] Feature | Classement des variétés : notes en demi-étoiles
 
 Demande de Pik : pouvoir mettre 3,5 ou 4,5 sur les 4 notes (goût, odeur, texture, facilité d'extraction). Le stockage acceptait déjà les décimales (colonnes `FLOAT` Postgres et SQLite local, Pydantic `ge=0, le=5`), et l'affichage `Stars` gérait déjà le remplissage partiel : seul `StarInput` était limité aux entiers. Nouveau `StarInput` : deux zones de clic par étoile (gauche = x,5, droite = x), remplissage partiel au survol, étoiles 30 px pour le tactile, re-clic sur la valeur = effacer. Note chiffrée ajoutée à côté des étoiles dans la modale de détail. Moyenne, tri et export CSV inchangés (déjà en décimal). `tsc` OK. Validé par Pik.

@@ -1,0 +1,549 @@
+Sols & Engrais
+Import / Export
+Ajouter un produit
+
+Produits
+
+40
+
+Stock vide
+
+9
+
+Périmés
+
+3
+
+Valeur stock
+
+442.12 €
+
+3 produits périmés · 1 expire dans moins de 60 jours
+Attention : 2 produits ont un stock faible (< 10 % du conditionnement)
+Liquide
+Poudre
+Solide
+Feuilles
+Granulés
+PRODUIT	TYPE	CONDITIONNEMENT	STOCK	VALEUR STOCK	DATE ACHAT	PÉREMPTION	DOSAGE CONSEILLÉ	
+
+
+Acides humique & fulvique liquide
+
+Terralba
+
+	Liquide	Bouteille · 250 mL	250 mL	
+7.92 €
+
+7.92 € / 250 mL
+
+	21/03/2026	—	Pulv 3mL/L - Arrosage 2mL/L	
+
+
+
+Acides humique & fulvique soluble
+
+Terralba
+
+	Poudre	Pot	500 g	—	—	—	—	
+
+
+
+All-In-One Liquid
+
+Aptus
+
+VIDE
+	Liquide	Bouteille · 1000 mL	0 mL	
+0.00 €
+
+40.00 € / 1000 mL
+
+	12/09/2026	14/04/2028	1 - 1,5 mL/L	
+
+
+
+Azomite ultra fine 20µ
+
+Terralba
+
+	Poudre	Pot · 500 mL	500 g	
+7.92 €
+
+7.92 € / 500 mL
+
+	21/03/2026	—	—	
+
+
+
+Bacillus Amyloliquefaciens
+
+Terralba
+
+	Poudre	Pot · 10 mL	10 g	
+27.92 €
+
+27.92 € / 10 mL
+
+	21/03/2026	—	—	
+
+
+
+Basalte volcanique
+
+Terralba
+
+	Solide	Pot · 1 Kg	395 g	
+1.86 €
+
+4.72 € / 1 Kg
+
+	21/03/2026	—	—	
+
+
+
+Biochar
+
+Terralba
+
+	Solide	Pot · 1 Kg	680 g	
+4.84 €
+
+7.12 € / 1 Kg
+
+	21/03/2026	—	—	
+
+
+
+CaMg Boost
+
+Aptus
+
+VIDE
+	Liquide	Bouteille · 150 mL	0 mL	
+0.00 €
+
+17.00 € / 150 mL
+
+	12/09/2026	19/02/2027	0,25 mL/L Veg, 0,5 mL/L Flo	
+
+
+
+Cendre de coque de ricin
+
+Terralba
+
+	Poudre	Pot · 500 mL	300 g	
+3.79 €
+
+6.32 € / 500 mL
+
+	21/03/2026	—	—	
+
+
+
+Consoude (feuilles)
+
+Terralba
+
+	Feuilles	Pot · 1 Kg	730 g	
+26.94 €
+
+36.90 € / 1 Kg
+
+	21/03/2026	—	—	
+
+
+
+Ecozym +
+
+Aptus
+
+	Liquide	Bouteille · 250 mL	44.166 mL	
+3.89 €
+
+22.00 € / 250 mL
+
+	12/09/2026	30/09/2027	0,5mL/L	
+
+
+
+Endomychorise Glomus Intraradices
+
+Terralba
+
+	Poudre	Pot · 10 mL	10 g	
+31.92 €
+
+31.92 € / 10 mL
+
+	01/12/2025	—	—	
+
+
+
+Engrais Starter Microgranules
+
+Terralba
+
+	Granulés	Pot · 1 Kg	1000 g	
+34.90 €
+
+34.90 € / 1 Kg
+
+	01/12/2025	—	—	
+
+
+
+Guano de ver de farine
+
+Terralba
+
+	Poudre	Pot · 1 Kg	500 g	
+7.55 €
+
+15.11 € / 1 Kg
+
+	21/03/2026	—	—	
+
+
+
+Huile de Neem
+
+Terralba
+
+	Liquide	—	50 mL	
+5.50 €
+
+11.00 € / 100 mL
+
+	07/06/2024	—	—	
+
+
+
+Hydrolysat de kelp
+
+Terralba
+
+	Poudre	Pot · 250 mL	240 g	
+23.90 €
+
+24.90 € / 250 mL
+
+	21/03/2026	—	—	
+
+
+
+Hydrolysat de poisson
+
+Terralba
+
+	Poudre	Pot · 2 Kg	1000 g	
+8.50 €
+
+17.00 € / 2 Kg
+
+	01/12/2025	—	—	
+
+
+
+K-Boost
+
+Aptus
+
+VIDE
+	Liquide	Bouteille · 150 mL	0 mL	
+0.00 €
+
+17.00 € / 150 mL
+
+	12/09/2026	19/02/2027	0,2 - 0,7 mL/L	
+
+
+
+Kelp 80µ
+
+Terralba
+
+	Poudre	Pot · 500 mL	490 g	
+12.64 €
+
+12.90 € / 500 mL
+
+	21/03/2026	—	—	
+
+
+
+Light Mix Organic en L
+
+Terralba
+
+VIDE
+	Solide	Pot	0 L	—	—	—	—	
+
+
+
+Lombricompost
+
+Terralba
+
+	Solide	Pot · 10 Kg	6000 g	
+9.60 €
+
+16.00 € / 10 Kg
+
+	01/12/2025	—	—	
+
+
+
+Luzerne Alfalfa
+
+Terralba
+
+	Solide	Pot · 10 Kg	5685 g	
+22.68 €
+
+39.90 € / 10 Kg
+
+	21/03/2026	—	—	
+
+
+
+Mélasse Noire
+
+Terralba
+
+	Liquide	Bouteille · 1 L	990 mL	
+14.75 €
+
+14.90 € / 1 L
+
+	21/03/2026	—	—	
+
+
+
+Mycor Mix
+
+Aptus
+
+	Poudre	Sachet · 100 g	100 g	
+33.00 €
+
+33.00 € / 100 g
+
+	12/09/2026	—	1g/pot lors de la plantation	
+
+
+
+N-Boost
+
+Aptus
+
+	Liquide	Bouteille · 150 mL	53 mL	
+6.32 €
+
+17.90 € / 150 mL
+
+	02/01/2020	
+09/08/2020	0,5 mL/L	
+
+
+
+NutriSpray
+
+Aptus
+
+VIDE
+	Liquide	Bouteille · 150 mL	0 mL	
+0.00 €
+
+39.90 € / 150 mL
+
+	09/01/2020	
+13/02/2020	0,2mL/L	
+
+
+
+Orties commune feuille
+
+Terralba
+
+VIDE
+	Feuilles	Pot · 1 Kg	0 g	
+0.00 €
+
+25.90 € / 1 Kg
+
+	21/03/2026	—	—	
+
+
+
+Orties micronisées
+
+Terralba
+
+	Poudre	Pot · 500 g	310 g	
+13.02 €
+
+21.00 € / 500 g
+
+	21/03/2026	—	—	
+
+
+
+P-Boost
+
+Aptus
+
+	Liquide	Bouteille · 150 mL	149.65 mL	
+16.96 €
+
+17.00 € / 150 mL
+
+	12/09/2026	
+21/01/2027	0,1 - 0,2 mL/L	
+
+
+
+Perlite & Vermiculite en L
+
+Terralba
+
+	Solide	Pot · 500 mL	5 g	
+0.08 €
+
+7.90 € / 500 mL
+
+	01/12/2025	—	—	
+
+
+
+Pesticide 4J
+
+	Liquide	—	800 mL	
+32.00 €
+
+40.00 € / 1 L
+
+	21/03/2026	—	10%	
+
+
+
+Regulator
+
+Aptus
+
+VIDE
+	Liquide	Bouteille · 100 mL	0 mL	
+0.00 €
+
+17.00 € / 100 mL
+
+	12/09/2026	02/04/2027	0,15 mL/L	
+
+
+
+Sel d’Epsom
+
+Terralba
+
+	Poudre	Pot · 250 mL	260 g	
+6.14 €
+
+5.90 € / 250 mL
+
+	21/03/2026	—	—	
+
+
+
+Start-Booster
+
+Aptus
+
+VIDE
+	Liquide	Bouteille · 100 mL	0 mL	
+0.00 €
+
+17.00 € / 100 mL
+
+	12/09/2026	03/04/2027	0,25 - 0,5 mL/L	
+
+
+
+Super PK
+
+Aptus
+
+	Liquide	Bouteille · 150 mL	210 mL	
+21.00 €
+
+15.00 € / 150 mL
+
+	01/01/2020	
+12/07/2024	0,25 - 0,5 mL/L	
+
+
+
+System Clean
+
+Aptus
+
+	Liquide	Bouteille · 1000 mL	450 mL	
+15.75 €
+
+35.00 € / 1000 mL
+
+	10/01/2020	—	0,25 mL/L	
+
+
+
+Top-Booster
+
+Aptus
+
+VIDE
+	Liquide	Bouteille · 100 mL	0 mL	
+0.00 €
+
+17.00 € / 100 mL
+
+	12/09/2026	02/04/2027	0,2 - 0,5 mL/L	
+
+
+
+Tourteau de Karanja
+
+Terralba
+
+	Poudre	Pot · 1 Kg	75 g	
+0.82 €
+
+10.90 € / 1 Kg
+
+	21/03/2026	—	—	
+
+
+
+Zéolite Chabasite (micronisée 20µ)
+
+Terralba
+
+	Poudre	Pot · 1 Kg	1700 g	
+32.13 €
+
+18.90 € / 1 Kg
+
+	21/03/2026	—	—	
+
+
+
+Zéolithe Chabasite sable
+
+Terralba
+
+	Solide	Pot · 1 Kg	795 g	
+7.87 €
+
+9.90 € / 1 Kg
+
+	01/12/2025	—	—	
+40 produits

@@ -1,0 +1,187 @@
+Historique cultures
+Toutes les années
+2026
+2025
+2024
+2023
+2022
+2021
+2020
+2019
+2018
+2017
+2016
+2015
+Import / Export
+Nouvelle culture
+
+Cultures
+
+26
+
+Variétés
+
+50
+
+Plants total
+
+77
+
+Récolte totale
+
+7415.0 g
+
+g/W moyen
+
+0.587
+
+26 cultures — cliquer sur une ligne pour voir le détail
+
+#	CULTURE	DÉBUT
+↓
+	FIN	DURÉE	PLANTS	PRIX GRAINES	TENTE	LAMPE	W	SUBSTRAT	ENGRAIS	RÉCOLTE	G/W	COÛT €	€/G	
+#27	Multivar x14 - 2026	07/01/2026	04/05/2026	117 j	14	82.56 €	120x120x200	The Frugal Four (Crescience)	550	Terre+Coco	Aptus	514.0 g	0.935	304.97 €	0.59 €/g	
+
+#26	Multivar	07/01/2026	03/05/2026	116 j	5	17.83 €	60x120x150	FluxShield 300 (Crescience) + SP150 (MarsHydro)	245	Terre+Coco	Aptus	122.0 g	0.498	176.26 €	1.92 €/g	
+
+#24	Multivar LSO	25/09/2025	19/02/2026	147 j	9	87.42 €	120x120x200	The Frugal Four (Crescience)	550	Terre	Living Soil (LSO)	284.0 g	0.516	382.42 €	1.35 €/g	
+
+#23	B-45	01/08/2025	17/12/2025	138 j	4	52.00 €	60x120x150	SP150 (MarsHydro)	135	Terre+Coco	Aptus	80.0 g	0.593	132.00 €	1.65 €/g	
+
+#22	B-45	01/08/2025	17/12/2025	138 j	1	13.00 €	60x120x150	FluxShield 300 (Crescience)	110	Terre	Living Soil (LSO)	61.0 g	0.555	138.00 €	2.26 €/g	
+
+#21	Multivar	02/02/2025	18/06/2025	136 j	8	112.33 €	120x120x200	The Frugal Four (Crescience)	550	Terre	Living Soil (LSO)	489.0 g	0.889	373.00 €	0.76 €/g	
+
+#20	Multivar	08/09/2024	25/01/2025	139 j	4	7.31 €	120x120x200	The Frugal Four (Crescience)	550	Terre+Coco	Aptus	279.0 g	0.507	238.00 €	0.85 €/g	
+
+#19	Aloha OG	08/09/2024	25/01/2025	139 j	1	0.00 €	60x60x100	FluxShield 300 (Crescience)	110	Terre	Living Soil (LSO)	67.0 g	0.609	87.00 €	1.30 €/g	
+
+#18	Multivar	05/11/2023	10/03/2024	126 j	7	34.50 €	120x120x200	The Frugal Four (Crescience)	550	Terre+Coco	Aptus	560.0 g	1.018	280.00 €	0.50 €/g	
+
+#17	Multivar	01/08/2023	01/12/2023	122 j	2	20.00 €	120 x 120	LED	440	Terre	Supersoil	200.0 g	0.455	—	—	
+
+#16	Multivar	01/02/2023	03/06/2023	122 j	2	20.00 €	120 x 120	LED	440	Terre	Supersoil	160.0 g	0.364	—	—	
+
+#15	Multivar	01/02/2023	03/06/2023	122 j	2	36.00 €	120 x 120	LED	440	NFT	Hesi	360.0 g	0.818	—	—	
+
+#14	Multivar	03/09/2022	13/11/2022	71 j	2	60.00 €	120 x 120	LED	440	NFT	Aptus	300.0 g	0.682	—	—	
+
+#13	Jack Herrer	06/03/2022	15/06/2022	101 j	1	0.00 €	120x120x200	The Frugal Four (Crescience)	440	Terre	Aptus	420.0 g	0.955	160.00 €	0.38 €/g	
+
+#12	Jack Herrer	01/11/2021	06/03/2022	125 j	1	0.00 €	100 x 100	HPS	600	NFT	Aptus	200.0 g	0.333	—	—	
+
+#11	Jack Herrer	09/07/2021	04/10/2021	87 j	1	0.00 €	100 x 100	HPS	600	NFT	Aptus	370.0 g	0.617	—	—	
+
+#10	Jack Herrer	20/03/2021	08/07/2021	110 j	1	0.00 €	100 x 100	HPS	600	Bille d'argile	Aptus	320.0 g	0.533	—	—	
+
+#9	Multivar	02/02/2020	01/09/2020	212 j	2	14.00 €	100 x 100	HPS	600	Bille d'argile	Aptus	456.0 g	0.760	—	—	
+
+#8	Northern Light	11/04/2019	04/08/2019	115 j	2	0.00 €	100 x 100	HPS	600	NFT	Aptus	265.0 g	0.442	—	—	
+
+#7	Northern Light	27/10/2018	15/02/2019	111 j	1	0.00 €	100 x 100	HPS	600	NFT	Aptus	280.0 g	0.467	—	—	
+
+#6	Northern Light	25/05/2018	25/08/2018	92 j	1	0.00 €	100 x 100	HPS	600	Bille d'argile	Aptus	330.0 g	0.550	—	—	
+
+#5	Northern Light	25/08/2017	25/11/2017	92 j	1	0.00 €	100 x 100	HPS	600	Bille d'argile	Aptus	311.0 g	0.518	—	—	
+
+#4	Northern Light	25/03/2017	09/06/2017	76 j	1	0.00 €	100 x 100	HPS	600	Bille d'argile	Aptus	205.0 g	0.342	—	—	
+
+#3	Multivar	15/08/2016	15/11/2016	92 j	2	9.50 €	100 x 100	HPS	600	Bille d'argile	Aptus	363.0 g	0.605	—	—	
+
+#2	Master Kush	27/03/2016	18/06/2016	83 j	1	10.00 €	100 x 100	HPS	600	Bille d'argile	Aptus	232.0 g	0.387	—	—	
+
+#1	Master Kush	12/09/2015	11/12/2015	90 j	1	10.00 €	100 x 100	HPS	600	Bille d'argile	Aptus	187.0 g	0.312	—	—	
+Multivar x14 - 2026
+
+#27 —07/01/2026 → 04/05/2026(117 j)
+
+Modifier
+
+Tente
+
+120x120x200
+
+Lampe
+
+The Frugal Four (Crescience)
+
+Puissance
+
+550 W
+
+Type
+
+Indoor
+
+Engrais
+
+Aptus
+
+Substrat
+
+Terre+Coco
+
+RÉSUMÉ
+
+Plants
+
+14
+
+Récolte totale
+
+514.0 g
+
+g/W
+
+0.935 g/W
+
+€/g
+
+0.59 €/g
+
+Cliquer pour le détail
+
+DÉTAIL PAR PLANTE
+
+#	Variété	Début	Fin	Récolte	Notes	
+P2	Sour Diesel	07/01/2026	05/05/2026	38.0 g		
+
+P3	Mimosa x Orange Punch	07/01/2026	30/04/2026	29.0 g		
+
+P4	Starfire OG	07/01/2026	30/04/2026	29.0 g		
+
+P5	Designer Cake	10/01/2026	30/04/2026	42.0 g		
+
+P5	Purple Papaya Paradise	07/01/2026	03/05/2026	29.0 g		
+
+P6	Tropical Jam	07/01/2026	05/05/2026	34.0 g		
+
+P7	Lemon Tree 2.0	09/01/2026	05/05/2026	59.0 g		
+
+P8	Pink Sunset	07/01/2026	05/05/2026	37.0 g		
+
+P9	B-45	09/01/2026	03/05/2026	40.0 g		
+
+P10	Biscotti	07/01/2026	05/05/2026	42.0 g		
+
+P11	BISCO 75-11	11/01/2026	10/05/2026	30.0 g		
+
+P12	Tropicanna Banana	07/01/2026	05/05/2026	32.0 g		
+
+P13	GTX 75-11	07/01/2026	10/05/2026	25.0 g		
+
+P14	Black Cherry Gushers	07/01/2026	10/05/2026	48.0 g		
+
+🏆 MEILLEURE PLANTE
+
+P7 — Lemon Tree 2.0 :59.0 g
+
+Écart avec la plus faible (25.0 g) : 34.0 g
+
+Supprimer la culture
+Fermer
+Dashboard
+Culture
+Calendrier
+Stock
+Plus
