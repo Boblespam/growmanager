@@ -5,7 +5,7 @@ import { Plus, Trash2, Pencil, Check, X, Lock, Settings, ChevronDown, ChevronUp,
          CheckCircle2, Loader2, Database, Download, Upload, UploadCloud, Euro,
          Smartphone, Server } from 'lucide-react'
 import apiClient, { getServerUrl, setServerUrl, testServerConnection, getAppMode, setAppMode, isNativeApp, type AppMode } from '../api/client'
-import { parametresAPI, isValeurVerrouillee } from '../api/parametres'
+import { parametresAPI, isValeurVerrouillee, STANDARD_LISTES } from '../api/parametres'
 import type { ParametreValeur } from '../api/parametres'
 import { useAppSetting } from '../api/appSettings'
 import { breederAPI } from '../api/breeders'
@@ -14,6 +14,7 @@ import { varieteAPI } from '../api/varietes'
 import type { Variete } from '../api/varietes'
 import { capteursAPI, GoveeDevice, GoveeDeviceCreate, GoveeConfig, GmailImportResult, PollResult, GoveeCloudDevice, TapoConfig, TapoDiscoveryDevice } from '../api/capteurs'
 import { stockAlertSeuilsAPI, StockAlertSeuil, SeuilUpsert } from '../api/stockAlertSeuils'
+import { isSensorOnline, offlineLabel } from '../utils/sensorStatus'
 
 // ── Définition de toutes les listes et leur groupement ────────────────────────
 const SECTIONS = [
@@ -106,6 +107,12 @@ const SECTIONS = [
     ],
   },
   {
+    titre: 'Suivi de culture',
+    listes: [
+      { nom: 'carences', label: 'Carences possibles (action « Détection d\'une carence »)' },
+    ],
+  },
+  {
     titre: 'Préparer un substrat',
     listes: [
       { nom: 'types_sol_preparation', label: 'Types de sol (Sol vivant, Coco, Terre…)' },
@@ -134,6 +141,39 @@ const SECTIONS = [
     ],
   },
 ]
+
+// ── Bouton « Charger les valeurs standard » (ADR-011) ─────────────────────────
+// Ajoute les valeurs standard absentes (src/data/standard-parametres.json). N'écrase et ne
+// supprime rien ; une valeur supprimée par l'utilisateur revient. Idempotent.
+function ChargerStandardButton({ listes, libelle = 'Charger les valeurs standard' }: {
+  listes?: string[]
+  libelle?: string
+}) {
+  const qc = useQueryClient()
+  const [message, setMessage] = useState('')
+  const cibles = (listes ?? Object.keys(STANDARD_LISTES)).filter(n => STANDARD_LISTES[n])
+  const mut = useMutation({
+    mutationFn: () => parametresAPI.chargerStandard(cibles),
+    onSuccess: res => {
+      qc.invalidateQueries({ queryKey: ['parametres'] })
+      const n = res.data.ajoutees
+      setMessage(n === 0 ? 'Rien à ajouter : tout est déjà là'
+        : `${n} valeur${n > 1 ? 's' : ''} ajoutée${n > 1 ? 's' : ''}`)
+    },
+    onError: (e: any) => setMessage(e?.response?.data?.detail ?? 'Erreur lors du chargement'),
+  })
+  if (cibles.length === 0) return null
+  return (
+    <div className="flex items-center gap-2 flex-wrap justify-end">
+      {message && <span className="text-xs text-gray-500 dark:text-gray-400">{message}</span>}
+      <button type="button" onClick={() => { setMessage(''); mut.mutate() }} disabled={mut.isPending}
+        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-grow-600 text-grow-700 dark:text-grow-400 dark:border-grow-500 hover:bg-grow-50 dark:hover:bg-grow-900/20 disabled:opacity-50">
+        {mut.isPending ? <Loader2 size={12} className="animate-spin" /> : <Download size={12} />}
+        {libelle}
+      </button>
+    </div>
+  )
+}
 
 // ── Composant d'une liste simple ──────────────────────────────────────────────
 function ListeEditor({ listeNom, label }: { listeNom: string; label: string }) {
@@ -1121,7 +1161,9 @@ function TapoSectionContent() {
               {device.nom_espace && <p className="text-xs text-purple-600">{device.nom_espace}</p>}
             </div>
             <div className="text-xs text-gray-600 dark:text-gray-300 text-right">
-              {device.derniere_temperature != null ? `${device.derniere_temperature.toFixed(1)}°C · ${device.derniere_humidite?.toFixed(0)}%` : 'Aucune donnée'}
+              {!isSensorOnline(device.derniere_lecture)
+                ? <div className="text-gray-400">-- · --<div>{offlineLabel(device.derniere_lecture)}</div></div>
+                : device.derniere_temperature != null ? `${device.derniere_temperature.toFixed(1)}°C · ${device.derniere_humidite?.toFixed(0)}%` : 'Aucune donnée'}
               {device.derniere_lecture && <div className="text-gray-400">{new Date(device.derniere_lecture).toLocaleString('fr-FR')}</div>}
             </div>
             <button onClick={() => toggleDevice(device)} className={`p-1.5 rounded-lg ${device.actif ? 'bg-green-100 text-green-600' : 'bg-gray-200 text-gray-400'}`} title={device.actif ? 'Désactiver' : 'Activer'}><Wifi size={14} /></button>
@@ -1326,7 +1368,12 @@ function ESPHomeSectionContent() {
                         {d.notes ? ` · ${d.notes}` : ''}
                       </p>
                     </div>
-                    {d.derniere_temperature != null ? (
+                    {d.derniere_temperature != null && !isSensorOnline(d.derniere_lecture) ? (
+                      <div className="text-xs text-gray-400 dark:text-gray-500 shrink-0 text-right">
+                        <div>-- · --</div>
+                        <div>{offlineLabel(d.derniere_lecture)}</div>
+                      </div>
+                    ) : d.derniere_temperature != null ? (
                       <div className="text-xs text-gray-600 dark:text-gray-300 shrink-0 text-right">
                         <div>{d.derniere_temperature.toFixed(1)}°C · {d.derniere_humidite?.toFixed(0)}%</div>
                         {d.derniere_vpd != null && (
@@ -1727,9 +1774,16 @@ function GoveeSectionContent() {
                       </p>
                     </div>
                     {d.derniere_temperature != null && (
-                      <div className="text-xs text-gray-600 dark:text-gray-300 shrink-0">
-                        {d.derniere_temperature.toFixed(1)}°C · {d.derniere_humidite?.toFixed(0)}%
-                      </div>
+                      isSensorOnline(d.derniere_lecture) ? (
+                        <div className="text-xs text-gray-600 dark:text-gray-300 shrink-0">
+                          {d.derniere_temperature.toFixed(1)}°C · {d.derniere_humidite?.toFixed(0)}%
+                        </div>
+                      ) : (
+                        <div className="text-xs text-gray-400 dark:text-gray-500 shrink-0 text-right">
+                          <div>-- · --</div>
+                          <div>{offlineLabel(d.derniere_lecture)}</div>
+                        </div>
+                      )
                     )}
                     <button onClick={() => handleToggleActif(d)}
                       className={`shrink-0 p-1.5 rounded-lg transition-colors ${
@@ -2792,11 +2846,24 @@ export default function ParametragePage() {
           {/* Économique — prix kWh, devise */}
           <AppSettingsSection />
 
+          {/* Valeurs standard : chargement global */}
+          <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 px-6 py-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:justify-between">
+            <div>
+              <h2 className="text-base font-semibold text-gray-800 dark:text-gray-100">Valeurs standard</h2>
+              <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">
+                Remplit toutes les listes ci-dessous avec les valeurs proposées par GrowManager.
+                Vos valeurs ne sont jamais modifiées ni supprimées ; les valeurs déjà présentes ne sont pas dupliquées.
+              </p>
+            </div>
+            <ChargerStandardButton libelle="Tout charger" />
+          </div>
+
           {/* Listes déroulantes */}
           {SECTIONS.map(section => (
             <div key={section.titre} className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
-              <div className="px-6 py-4 border-b border-gray-100 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/50">
+              <div className="px-6 py-4 border-b border-gray-100 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/50 flex flex-col sm:flex-row sm:items-center gap-2 sm:justify-between">
                 <h2 className="text-base font-semibold text-gray-800 dark:text-gray-100">{section.titre}</h2>
+                <ChargerStandardButton listes={section.listes.map(l => l.nom)} />
               </div>
               <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-4">
                 {section.listes.map(l => (

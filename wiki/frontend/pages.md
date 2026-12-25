@@ -32,7 +32,12 @@ Main grow cycle management. Shows active + completed cultures.
 - Per-culture: phase tabs (Plantes, Calendrier, Stats)
 - PlantesTab: list plants, update statuses. **Groupement par variété** (2026-05-25) : quand les plantes actives couvrent plusieurs variétés, elles sont regroupées par variété dans des accordéons cliquables (header = nom variété + breeder + badge compteur). Clic sur l'en-tête pour déplier/replier. Si toutes les plantes actives sont de la même variété, affichage à plat inchangé. Composant `VarieteGroup` dans `PlantesTab.tsx`.
 - CalendrierCulture: action timeline — clic sur un jour → panneau de détail avec liste des actions + **courbes capteurs du jour** (`SensorDayChart`, filtrées sur `id_espace` de la culture)
+  - Cases : actions regroupées par type (icône + `×N`), trait de couleur de catégorie sous chaque icône (= légende)
+  - Fenêtre de récolte prévue : ⏳ + variété (`×N` plantes) sur chaque jour entre début flo + `duree_flo_min` et + `duree_flo_max`. Base = `plant.date_debut_flo` → `culture.date_debut_floraison` → `culture.date_passage_12_12` (même règle que le backend). Encadré « Récoltes prévues » par variété sous la grille
 - StatsTab: yield, cost, grams/watt
+- ActionModal (2026-11-03) : cible en pills (espace / toutes les plantes / multi-sélection plante par plante, une action par plante), type Photo retiré (photos via la galerie, qui crée l'action 📷 du jour automatiquement)
+- StatsTab arrosages (2026-11-03) : 1 arrosage = 1 jour (actions du jour regroupées, `preparation_tco` exclue), graphique en litres empilé eau/engrais/TCO, infobulle avec nb de plantes
+- **Sexe & reproduction** (2026-11-18) : badge sexe cliquable sur chaque plante (sexage rapide), badges repro / STS / lots de pollen, bouton « Collecter du pollen », bandeau « Sexage » avec « Écarter les mâles ». Voir [[features/plant-lifecycle#Sexe & reproduction (2026-11-18)]].
 - **Plantes mortes / terminées** (2026-10-01) : une plante morte = statut `abandonne` (action calendrier « Décès plante »). Le label d'onglet affiche `Plantes (actives/total)` quand ils diffèrent ; l'en-tête PlantesTab affiche « X actives · Y terminées ». Dans PhotoGallery, le sélecteur « Associer à » exclut les plantes `abandonne` et regroupe les récoltées (`sechage/recolte/curing/prete/wpff`) sous « Récoltées ».
 - **Barre d'info du détail culture** (7 tuiles) : Jours · Plantes actives · **En croissance** · En floraison · Fenêtre récolte · Dernier arrosage · Dernier TCO. Grille `grid-cols-2 sm:grid-cols-4 xl:grid-cols-7`.
 - **Tuile « En croissance »** (2026-10-18) : jours depuis `Culture.date_debut_croissance` (posée par l'action « Début croissance »). Compteur qui avance tant que la culture n'est pas en floraison, puis figé à la date de floraison (`date_debut_floraison` sinon `date_passage_12_12`, même base que la tuile « En floraison »). « — » si pas de date de début de croissance. `date_debut_croissance` est désormais renvoyé par le détail culture (schéma `CultureRead` + `_enrich_culture` backend, `enrichCulture` local), avec repli sur la 1re action `debut_croissance` du calendrier si le champ culture est vide.
@@ -136,7 +141,8 @@ Growing spaces management.
 ### SuiviConstantes (`/suivi-constantes`)
 Sensor monitoring dashboard.
 - Temperature, humidity, VPD charts
-- Time window: 6h / 24h / 48h / 7j / 30j
+- Time window: 6h / 24h / 48h / 72h / 7j / 30j
+- Comparaison année N-1 (courbe pointillée), appariée par horodatage
 - Per-device or aggregate view
 
 ### SuiviSolsVivants (`/suivi-sols-vivants`)
@@ -203,12 +209,13 @@ Genetics/breeding management — fully implemented.
 - **Pollen** : stock (quantité, stockage frigo/congel/ambiant), péremption auto-calculée, statut épuisé/périmé
 - **Croisement** : mère (Variete + phéno) × père (pollen stock ou variété saisie), type F1/F2/BX/S1/IBL
 - Récolte de graines via `RecolteGrainesInput` → crée un `PackGraine` et des `Graine`
+- **Plantes réelles** (2026-11-18) : `PlanteReproSelect` propose la plante donneuse (mâles + femelles reversées) dans le formulaire pollen et la plante mère (femelles) dans les croisements, avec préremplissage variété / phéno / reverse. Voir [[features/plant-lifecycle#Sexe & reproduction (2026-11-18)]].
 
 ### CalendrierGlobal (`/calendrier`)
 Vue mensuelle globale de tous les events de toutes les cultures.
 - Grille 7×5/6 (lundi → dimanche, calendrier européen)
 - Navigation mois précédent / suivant / bouton Aujourd'hui
-- **Chips groupés par type d'action** (2026-05-15) : dans chaque cellule, les events sont groupés par `type_action`. Si un seul event du type → chip coloré par culture, clic → drawer détail. Si plusieurs events du même type → chip gris neutre avec badge `×N`, clic → modal journée. La limite de 3 visibles s'applique aux groupes (affiche "+N types" si dépassé).
+- **Chips groupés par type d'action** (2026-05-15) : dans chaque cellule, les events sont groupés par `type_action`. Si un seul event du type → chip coloré par culture, clic → drawer détail. Si plusieurs events du même type → chip gris neutre, clic → modal journée (badge `×N` retiré le 2026-11-03, nombre de plantes au survol). La limite de 3 visibles s'applique aux groupes (affiche "+N types" si dépassé).
 - **Clic sur une cellule jour** (2026-05-15) → modal centré "vue journée" : tous les events du jour groupés par type, avec compteur par groupe. Clic sur un event dans le modal → ferme le modal et ouvre le drawer détail. Les jours sans events ne réagissent pas au clic.
 - Clic sur un chip unique → drawer de détail (culture, plante, type action, paramètres, note)
 - **Détail arrosage engrais — 3 encarts** (2026-05-17) : quand `type_action === 'arrosage_engrais'`, le drawer affiche 3 encarts distincts au lieu du dump JSON générique : (1) encart gris — Recette, pH cible, Volume/plante ; (2) encart vert — 🧪 Produits utilisés avec quantités (depuis `produits_calcules`) ; (3) encart doré — 💰 Coût par produit + total €, calculé via `GET /api/cultures/{id}/actions/{id}/cout`. Fonctionne sur tous les events y compris anciens. Fix associé : les tableaux d'objets (`produits`, `produits_calcules`, `calculs`) sont exclus du rendu générique `String(v)` qui produisait `[object Object]`.
@@ -219,7 +226,9 @@ Vue mensuelle globale de tous les events de toutes les cultures.
 - **Photos dans l'export PDF** (2026-05-17) : l'export PDF récupère toutes les photos de la période via `GET /api/photos/?date_debut=&date_fin=`. Chaque photo est assignée au jour de l'action photo (`type_action='photo'`) la plus proche en date pour la même culture (algorithme "closest action"). Si aucun event photo n'existe pour la culture, fallback sur `date_prise`. Les photos s'affichent en grille 4 colonnes sous les events du jour. Backend : `GET /api/photos/` supporte désormais `date_debut` et `date_fin` (filtrage par plage).
 - **Courbes capteurs dans la vue journée** (2026-05-15) : le modal "vue journée" affiche désormais, sous les events, le composant `SensorDayChart` — courbes température / humidité / VPD de 00:00 à 23:59. Résumé min/moy/max en 3 tiles + 3 LineCharts Recharts. Si aucune donnée capteur pour ce jour, message discret. API : `GET /api/temperature-logs?date_debut=YYYY-MM-DDT00:00:00&date_fin=YYYY-MM-DDT23:59:59`. Pas de filtre espace (toutes les tentes).
 - Légende couleurs en bas de page
-- Stats rapides : total events mois, cultures actives, arrosages, traitements
+- Stats rapides : total events mois, cultures actives, arrosages, traitements. **Depuis 2026-11-03** : comptés par jour (`compterDistincts`) : événement = (jour, culture, type), arrosage/traitement = (jour, culture), quel que soit le nombre de plantes
+- **Bloc capteurs du mois** (2026-11-03, `SensorMonthChart`) sous les stats : température / humidité / VPD en moyennes jour (lampe allumée) / nuit calées sur l'action « Horaires de la lampe » en vigueur chaque jour (espace du capteur), segments > 12 h coupés en 2, repli 0h-12h / 12h-24h. Résumé jour/nuit par capteur, point plein = jour, creux = nuit. API `GET /api/calendrier/horaires-lampe`
+- Libellés d'actions : repli sur `ACTION_MAP` (actions lampe affichées avec nom + icône)
 - Backend : `GET /api/calendrier?year=&month=` + `GET /api/calendrier/cultures-actives` + `GET /api/calendrier/export?date_debut=&date_fin=`
 - Ajouté dans le groupe "Culture" de la sidebar nav
 
@@ -230,6 +239,7 @@ Classement de toutes les variétés produites. Refonte validée le 2026-10-02.
   - Rosin et hash séparés, **cumulés** : total extrait / total utilisé (plus de moyenne des taux)
   - Germination : graines germées / semées (%)
 - **Notes manuelles sur 5 étoiles** : goût, odeur, texture, facilité d'extraction ; moyenne = tri par défaut
+- **Demi-étoiles** (2026-12-03) : saisie au pas de 0,5 via `StarInput` (moitié gauche d'une étoile = x,5, moitié droite = x, re-clic = effacer) ; la modale de détail affiche la note chiffrée à côté des étoiles
 - Toutes les colonnes triables (notes, rendement moyen/pied, rosin, hash, germination, nom) ; rang = position dans le tri actif ; variétés sans valeur toujours en bas
 - Une notation par variété : « Noter » sur une variété déjà notée met à jour sa notation (upsert par nom). Supprimer une notation n'efface que les notes, les stats restent
 - Données labo (THC/CBD/terpènes/commentaire) et notes générales conservées, informatives

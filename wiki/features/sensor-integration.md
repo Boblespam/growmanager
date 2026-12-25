@@ -56,7 +56,7 @@ VPD formula: `SVP × (1 - RH/100)` where `SVP = 0.6108 × exp(17.27 × T / (T + 
 Route: `/suivi-constantes`
 
 - Charts for temperature, humidity, VPD over time
-- Time window selector: 6h / 24h / 48h / 7j / 30j
+- Time window selector: 6h / 24h / 48h / 72h / 7j / 30j (72h ajouté 2026-11-08 ; > 48h = moyennes horaires côté backend)
 - Per-device view or aggregate across spaces
 
 Data fetched via `GET /api/temperature-logs` with optional `id_device` filter and time window.
@@ -74,7 +74,7 @@ Composant réutilisable `frontend/src/components/SensorDayChart.tsx` qui affiche
 
 **Rendu :**
 - Résumé min / moy / max en 3 tiles (Temp. / Hum. / VPD)
-- 3 LineCharts Recharts empilés (hauteur 72px chacun), axe X = HH:MM, axe Y adaptatif avec domaine fixe (temp 10-40°C, hum 0-100%, vpd 0-3 kPa)
+- 3 LineCharts Recharts empilés (hauteur 72px chacun), axe X = HH:MM, axe Y automatique (voir fix 2026-11-03 ci-dessous ; avant : domaine fixe temp 10-40°C, hum 0-100%, vpd 0-3 kPa)
 - État vide si aucune lecture : message discret
 
 **Utilisation :**
@@ -86,6 +86,9 @@ Composant réutilisable `frontend/src/components/SensorDayChart.tsx` qui affiche
 
 **Fix (2026-09-16) — axe Y invisible ("Constantes du jour" dans Suivi de culture) :**
 L'axe Y utilisait une marge gauche négative (`margin.left: -12`) combinée à une largeur d'axe trop étroite (`width={30}`). Les libellés de tick (ex. "23.5°C") débordaient dans la zone négative du SVG, qui rogne tout contenu hors de son viewport — seuls les caractères d'unité en fin de libellé restaient visibles ("°C", "%", "Pa" au lieu de "kPa"). Les données étaient correctes, seul l'affichage de l'axe était cassé. Corrigé en alignant sur les valeurs déjà utilisées dans `SuiviConstantes.tsx` : `margin.left: -12 → 0`, `width` de l'axe Y `30 → 38`.
+
+**Fix (2026-11-03) — échelle Y automatique (courbes plates) :**
+Avec le domaine fixe, une journée à 23-26 °C n'occupait que 10 % de la hauteur. `computeDomain()` calcule désormais le domaine de chaque graphique à partir des valeurs horaires affichées (tous capteurs confondus, pour garder une échelle commune) : min/max + marge 10 %, écart minimum `minSpan` (2 °C, 5 %, 0,2 kPa) centré sur la moyenne si les données varient moins, arrondi au pas `step` (1 °C, 5 %, 0,1 kPa), bornes `bounds` (humidité 0-100, VPD ≥ 0). Configuration dans `METRICS`. S'applique à la modale jour du calendrier global et au panneau jour du calendrier de culture (même composant). Les tiles min/moy/max ne changent pas.
 
 ## Gmail Import (Alternative)
 
@@ -240,6 +243,45 @@ Champs éditables :
 Appelle `PUT /cultures/{id}` (endpoint existant). Recalcule la date de récolte estimée si `date_passage_12_12` est modifiée.
 
 ---
+
+## Statut hors ligne (2026-11-06)
+
+Un capteur est **hors ligne** si `derniere_lecture` date de plus de 15 min (ou n'existe pas). Source unique : `frontend/src/utils/sensorStatus.ts` (`isSensorOnline`, `offlineLabel`, `SENSOR_OFFLINE_THRESHOLD_MS`). Ne plus recoder le test `15 * 60 * 1000` dans les pages.
+
+Affichage quand hors ligne (Suivi des constantes, Dashboard, Paramétrage) :
+- valeurs remplacées par `--` (jamais 0 : 0 °C / 0 % sont des vraies valeurs et le VPD 0 tomberait dans une zone colorée)
+- carte et tuiles grisées
+- libellé « Hors ligne depuis X » : minutes sous 1 h, heures de 1 h à 48 h, jours de 48 h à 30 j, puis « Hors ligne » sans durée
+- graphiques historiques inchangés
+
+Limite : le libellé est recalculé au refetch de la liste des capteurs, pas en temps réel.
+
+## Comparaison année précédente (N-1) — fix 2026-11-08
+
+Le bouton « Afficher N-1 » de `SensorChart` (`SuiviConstantes.tsx`) charge la même fenêtre décalée d'un an (`date_debut`/`date_fin`). La série N-1 est fusionnée **par horodatage** : chaque point N-1 est décalé de l'écart entre maintenant et la fin de fenêtre N-1, puis associé au point courant le plus proche (recherche dichotomique), tolérance 15 min si fenêtre ≤ 48h (brut), 90 min sinon (horaire). Hors tolérance → `null`.
+
+Ne jamais apparier par index : en données brutes, les relevés N-1 (import CSV Govee) et les relevés live n'ont pas le même pas, ce qui décalait/tronquait la courbe en 6h/24h/48h (seuls 7j/30j marchaient, car agrégés à l'heure des deux côtés).
+
+## Résilience aux pannes de l'API Govee (2026-11-18)
+
+**Contexte** : le 18/11/2026, les deux H5179 sont passés « hors ligne » juste après le déploiement de la v3.19.0, ce qui faisait croire à une régression. Logs du backend : `502 Bad Gateway` et `The read operation timed out` sur `/device/state`. Test depuis le serveur : Google OK en 0,4 s, Govee en IPv4 → `504` après 10 s (panne côté Govee). Le `000` en IPv6 est normal : Govee n'a pas d'adresse IPv6. L'app Govee continuait de marcher car elle lit les capteurs en Bluetooth, sans passer par le cloud. **Conclusion : panne Govee, pas de régression.**
+
+Le message « Aucune donnée — vérifier device_id et SKU » s'affichait pour **toute** erreur cloud, ce qui orientait le diagnostic vers une mauvaise piste.
+
+**Changements** (`services/govee_poller.py`, `routers/capteurs.py`) :
+- `cloud_v2_read(api_key, device_id, sku, timeout, attempts)` → `(reading, cause)`. `_cloud_v2_get_device_status` reste comme enveloppe de compatibilité.
+- **Nouvel essai** (2 essais, pause 1,5 s) uniquement sur erreur passagère : délai dépassé, erreur de connexion, HTTP 5xx. Pas de nouvel essai sur 401/403, 429, 400/404 ni sur une réponse Govee `code != 200`.
+- **Délais** : 20 s par essai pour le polling de fond (toutes les 5 min), 12 s pour « Lire maintenant ». Le pire cas manuel (UDP 3 s + 2 × 12 s + pause) reste sous le `proxy_read_timeout` de 60 s de nginx.
+- **« Lire maintenant »** lit les capteurs **en parallèle** (`ThreadPoolExecutor`), les écritures en base restent séquentielles.
+- **Causes affichées** (`PollResult.erreur`) : « API Govee indisponible (5xx) », « pas de réponse en N s », « Clé API Govee refusée (401/403) », « Limite d'appels Govee atteinte (429) », « Capteur inconnu de Govee (400/404) : vérifier device_id et SKU », « Govee a refusé la lecture : <message> », « Govee injoignable (connexion Internet du serveur ?) », « pas de température / humidité (capteur hors ligne côté cloud ?) », « Aucun device_id renseigné », « Clé API Govee non configurée ».
+- **Logs** : `V2 state <id> (<sku>) essai n/2 : <cause>` et, pour le polling de fond, `Device '<nom>': aucune donnée (<cause>)`.
+
+**Diagnostic rapide** d'une prochaine coupure :
+```
+docker logs growmanager-backend --since 3h 2>&1 | grep -iE 'V2 state|govee' | tail -20
+curl -4 -s -o /dev/null -w "%{http_code} en %{time_total}s\n" -m 30 https://openapi.api.govee.com/router/api/v1/user/devices
+```
+`401` rapide = serveur et réseau OK, Govee répond (la commande n'envoie pas de clé) · `5xx` ou délai = panne Govee · `000` partout, Google compris = connexion du serveur.
 
 ## See Also
 

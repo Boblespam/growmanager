@@ -1,0 +1,24 @@
+Préparer un substrat
+
+Calculez les quantités de sol et ingrédients à préparer
+
+Historique
+1
+Configuration des pots
+2
+Recette & résultat
+🪴 Combien de pots, de quel volume ?
+1.
+−
++
+pot de
+L
+= 11.0 L
+Ajouter un format de pot
+
+Volume total de substrat à préparer :
+
+11.0 L
+
+1 × 11 L
+Choisir la recette

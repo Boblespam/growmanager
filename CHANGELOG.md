@@ -17,6 +17,153 @@ Versioning : [Semantic Versioning](https://semver.org/lang/fr/) — `MAJOR.MINOR
 
 ---
 
+## [3.20.1] - 2026-12-16
+
+### Corrigé
+- **Stats d'arrosage** : un arrosage saisi « toutes les plantes » était compté autant de fois qu'il y a de plantes (ex. 100 L affichés pour 10 L versés). Le stock d'engrais était lui aussi décompté plusieurs fois et le détail des produits gonflé dans le calendrier. Chaque plante reçoit maintenant sa part du volume, et l'historique existant est corrigé automatiquement au démarrage. Web et appli Android.
+
+---
+
+## [3.20.0] - 2026-12-03
+
+### Ajouté
+- **Classement des variétés, demi-étoiles** : les notes goût, odeur, texture et facilité d'extraction acceptent maintenant les demi-étoiles (3,5, 4,5…). Moitié gauche d'une étoile = x,5, moitié droite = x, à la souris comme au doigt. La note chiffrée s'affiche à côté des étoiles dans le détail d'une variété. Web et appli Android.
+
+### Documentation
+- **Capteurs climat (chantiers futurs)** : étude de l'intégration du CresControl Pro (Crescience) et d'un connecteur Home Assistant générique, décision d'architecture et chantiers planifiés dans le wiki. Aucun changement dans l'application.
+
+---
+
+## [3.19.2] - 2026-11-18
+
+### Corrigé
+- **App mobile, clavier qui masque les champs** : sur Android 15+ (affichage bord à bord), le clavier recouvrait les champs en cours de saisie, notamment dans les modales. La page se réduit maintenant à l'ouverture du clavier et le champ touché remonte automatiquement au-dessus.
+
+---
+
+## [3.19.1] - 2026-11-18
+
+### Corrigé
+- **Capteurs Govee, message d'erreur trompeur** : « Lire maintenant » affichait « Aucune donnée — vérifier device_id et SKU » pour toute erreur, même quand l'API Govee était en panne. La vraie cause s'affiche désormais : API Govee indisponible (502/504), pas de réponse, clé refusée, limite d'appels atteinte, capteur inconnu, Govee injoignable…
+- **Capteurs Govee, pannes passagères** : un nouvel essai automatique est fait quand Govee ne répond pas, renvoie une erreur serveur ou que la connexion échoue. Délai d'attente porté à 20 s pour le relevé automatique (12 s pour le bouton manuel), et les capteurs sont lus en parallèle avec « Lire maintenant ».
+
+---
+
+## [3.19.0] - 2026-11-18
+
+### Ajouté
+- **Sexe des plantes** : chaque plante a un sexe (femelle, mâle, hermaphrodite ou inconnu) et une date de sexage. Une plante issue d'une graine régulière démarre en « Sexe ? », une féminisée ou une bouture en femelle, un clone hérite du sexe de sa mère. Sexage en un clic sur le badge de la carte. Les plantes existantes passent en femelle, sauf celles issues de graines régulières.
+- **Conservée pour la repro** et **Reversée STS** : deux cases sur la plante, sans changer les statuts du cycle de vie.
+- **Écarter les mâles** : bandeau « Sexage » dans l'onglet Plantes (bilan ♀/♂/⚥/?) et bouton qui passe en Abandonnée les mâles encore sur pied, en option les hermaphrodites, sauf ceux conservés pour la repro. Le motif est ajouté aux notes.
+- **Collecter du pollen depuis une plante** : bouton sur un mâle ou une femelle reversée. Le lot est relié à la plante, variété et phéno préremplis, plante marquée conservée repro.
+- **Croisements reliés aux vraies plantes** : choix de la plante donneuse dans le formulaire pollen et de la plante mère dans les croisements, affichées sur les cartes et dans le tableau pollen.
+- Mode autonome (Android) : même fonctionnalité, base locale migrée en v6.
+
+### Corrigé
+- **Clones en mode serveur** : les infos de bouture (« Bouture de X », suivi d'enracinement, nombre de clones) étaient filtrées par l'API et n'apparaissaient pas. Elles sont maintenant renvoyées.
+
+---
+
+## [3.18.3] - 2026-11-08
+
+### Ajouté
+- **Suivi des constantes** : nouvelle fenêtre **72h** entre 48h et 7j (moyennes horaires, comme 7j et 30j).
+
+### Corrigé
+- **Suivi des constantes, comparaison année précédente** : en 6h, 24h et 48h (données brutes), la courbe N-1 était appariée à la courbe courante par index ; les relevés N-1 (souvent issus d'un import CSV Govee) n'ayant pas le même pas, la courbe était décalée ou tronquée. Appariement désormais par horodatage (point N-1 le plus proche à la même heure, tolérance 15 min en brut, 90 min en moyennes horaires).
+
+---
+
+## [3.18.2] - 2026-11-06
+
+### Corrigé
+- **Capteurs hors ligne** : un capteur sans lecture depuis plus de 15 min n'affiche plus ses dernières valeurs comme si elles étaient actuelles. Température, humidité et VPD passent à « -- », la carte est grisée et un libellé « Hors ligne depuis X » s'affiche (minutes sous 1 h, heures jusqu'à 48 h, jours jusqu'à 30 j, puis simplement « Hors ligne »). Appliqué à Suivi des constantes (cartes et tuiles), Dashboard et Paramétrage. Les graphiques restent intacts. Logique centralisée dans `frontend/src/utils/sensorStatus.ts`.
+
+---
+
+## [3.18.1] - 2026-11-04
+
+*(prochaines modifications en cours)*
+
+---
+
+## [3.18.0] - 2026-11-04
+
+### Ajouté
+- **Paramétrage, valeurs standard** : bouton « Tout charger » et un bouton « Charger les valeurs standard » par section. Ils ajoutent les valeurs proposées par GrowManager (42 listes) sans jamais modifier ni supprimer les vôtres ; une valeur déjà présente (même avec une casse ou des accents différents) n'est pas dupliquée, une valeur supprimée revient. Standard unique pour le mode serveur et le mode autonome (`frontend/src/data/standard-parametres.json`).
+
+### Modifié
+- **Nouvelle installation : listes vides.** Les listes paramétrables ne sont plus remplies automatiquement au démarrage ; seules les valeurs verrouillées sont créées. Les installations existantes gardent leurs valeurs.
+- **Types de stock Fleur, Trim, WPFF, Hash, Rosin verrouillés** (cadenas) : utilisés par le code, ils sont toujours présents et ne peuvent être ni renommés ni supprimés.
+- **Fournisseur d'un pack de graines** : choisi dans la liste paramétrable « Fournisseurs », la même que pour le matériel et les engrais. Les fournisseurs déjà utilisés par les packs y sont recopiés une fois au démarrage.
+
+### Corrigé
+- **Mode autonome** : l'ajout d'une valeur dans une liste détecte maintenant les doublons sans tenir compte de la casse ni des accents, comme le mode serveur.
+
+---
+
+## [3.17.0] - 2026-11-04
+
+### Ajouté
+- **Suivi de culture, action « Détection d'une carence »** (Mesures & Soins) : sélection d'une ou plusieurs carences et intensité (Légère / Normale / Forte / Intense). La liste des carences se gère dans Paramétrage, section « Suivi de culture » (par défaut : Azote, Phosphore, Potassium, Calcium, Magnésium, Soufre, Fer, Manganèse, Zinc, Cuivre, Bore, Molybdène).
+
+---
+
+## [3.16.1] - 2026-11-03
+
+### Corrigé
+- **Courbes capteurs du jour (calendrier global et calendrier de culture)** : l'échelle verticale température / humidité / VPD s'adapte au min et au max de la journée affichée (marge 10 %, écart minimum 2 °C / 5 % / 0,2 kPa, humidité bornée 0-100 et VPD ≥ 0). Fini les courbes plates.
+
+---
+
+## [3.16.0] - 2026-11-03
+
+### Ajouté
+- **Calendrier global, température / humidité / VPD du mois** : nouveau bloc sous les stats. Moyennes calées sur les horaires de la lampe (action « Horaires de la lampe », dernier horaire en vigueur chaque jour, par espace du capteur) : une période jour (lampe allumée) et une période nuit, coupées en deux au-delà de 12 h. Repli 0h-12h / 12h-24h sans horaire saisi. Résumé jour / nuit par capteur, courbes avec point plein (jour) ou creux (nuit).
+
+### Corrigé
+- **Calendrier global, compteurs** : une même action le même jour sur une culture compte pour un événement, quel que soit le nombre de plantes. « Arrosages » et « Traitements » comptent les jours (par culture). Fenêtre du jour : nombre d'événements recalculé, « N plantes » au lieu de « N events ». Cases : plus de « ×N » (nombre de plantes au survol).
+- **Calendrier global, libellés** : les actions de lampe (horaires, durée d'éclairage, intensité…) s'affichent avec leur nom et leur icône au lieu du code brut.
+
+---
+
+## [3.15.0] - 2026-11-03
+
+### Ajouté
+- **Actions de culture, cible multi-plantes** : comme pour les arrosages, la cible se choisit avec des boutons « Espace uniquement », « Toutes les plantes » ou plante par plante (sélection multiple). Une action est créée pour chaque plante cochée. Les actions qui exigent un statut (ex. fin de séchage) n'apparaissent que si toutes les plantes cochées ont ce statut.
+- **Photos dans le calendrier** : une photo ajoutée depuis la galerie crée automatiquement l'action 📷 du jour (une seule par plante ou par culture et par jour, avec le nombre de photos). Elle disparaît quand toutes les photos du jour sont supprimées.
+
+### Modifié
+- **Ajouter une action** : le type Photo est retiré de la modale, les photos passent uniquement par la galerie.
+
+### Corrigé
+- **Mode autonome (APK), stats d'arrosage** : même logique que le serveur depuis la 3.14.3 (un arrosage = une journée, volumes en litres, préparation TCO exclue).
+
+---
+
+## [3.14.3] - 2026-11-03
+
+### Corrigé
+- **Statistiques de culture, arrosages** : un arrosage correspond maintenant à une journée. Les actions du même jour (une par plante ou une globale) sont regroupées et leurs volumes additionnés. La préparation de TCO n'est plus comptée comme un arrosage. La case affiche « Jours d'arrosage » et le volume total en litres.
+- **Graphique des arrosages** : volumes en litres, une barre par jour, dates au format JJ/MM, barres empilées par type (eau, engrais, TCO), moyenne par arrosage, infobulle avec le détail et le nombre de plantes arrosées.
+
+---
+
+## [3.14.2] - 2026-11-01
+
+### Corrigé
+- **Calendrier de suivi de culture** : chaque icône porte désormais un trait de la couleur de sa catégorie, ce qui rend la légende lisible. Les actions identiques d'un même jour sont regroupées (« 🥛 ×20 »). Catégorie Photo ajoutée à la légende. Cases vides de début et fin de mois correctement sombres en mode nuit.
+- **Récoltes prévues dans le calendrier** : la fenêtre de récolte s'affiche maintenant même sans « Début floraison » saisi sur chaque plante (repli sur la date de floraison ou de passage 12/12 de la culture, comme le bandeau). Affichage d'une ligne par variété au lieu d'une ligne par plante, encadré « Récoltes prévues » regroupé par variété avec un message explicite quand aucune floraison n'est encore saisie.
+
+---
+
+## [3.14.1] - 2026-10-30
+
+### Corrigé
+- **PPFD / DLI (onglet Stats d'une culture)** : le calcul prend désormais en compte l'intensité de la lampe. La puissance utilisée est la puissance de la lampe multipliée par le dernier réglage dimmer enregistré (100 % si aucun réglage). La case Lampe affiche le détail (« 165 W · 30 % de 550 W »).
+
+---
+
 ## [3.14.0] - 2026-10-28
 
 ### Ajouté

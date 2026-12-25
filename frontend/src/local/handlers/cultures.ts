@@ -5,7 +5,7 @@
 import { route, LocalHttpError } from '../router'
 import { query, one, oneOr404, insert, updateById, run, jsonify } from '../helpers'
 import {
-  isBouture, origineFields,
+  isBouture, origineFields, sexeDefaut, SEXES_VALIDES,
   Row, enrichCulture, enrichPlant, enrichAction, buildPlantName,
   maybeArchiveCulture, computeCultureCost, computeHarvestDate, handleActionEffects,
   todayISO, toSmallUnit, prixParPetiteUnite,
@@ -245,6 +245,7 @@ route('POST', '/cultures', async ({ body }) => {
         nom_affichage: nomPlant,
         numero_plant: plantCounter,
         ...origineFields(graine),
+        sexe: sexeDefaut(graine),
         substrat: payload.substrat_defaut ?? null,
         id_recette_sol: payload.id_recette_sol_defaut ?? null,
         id_pot: sel.id_pot ?? payload.id_pot_defaut ?? null,
@@ -270,6 +271,7 @@ route('POST', '/cultures', async ({ body }) => {
       date_fin_sechage: pe.statut === 'curing' ? (pe.date_fin_sechage ?? null) : null,
       poids_recolte_g: pe.poids_g ?? null,
       notes: notesParts.join('\n') || null,
+      sexe: 'femelle', // fleurs récoltées : forcément femelle
     })
     plantCounter++
   }
@@ -395,9 +397,11 @@ route('POST', '/cultures/:id/plants', async ({ params, body }) => {
       origine = f.origine; statut = f.statut; statutClone = f.statut_clone
     }
   }
+  checkSexe(p.sexe)
   const idPlant = await insert('Plant', {
     id_culture: Number(params.id),
     id_graine: p.id_graine ?? null,
+    sexe: p.sexe ? p.sexe : sexeDefaut(graine),
     nom_affichage: nomAffichage,
     numero_plant: p.numero_plant ?? null,
     origine,
@@ -415,6 +419,12 @@ route('POST', '/cultures/:id/plants', async ({ params, body }) => {
   const plant = await one<Row>('SELECT * FROM "Plant" WHERE id_plant = ?', [idPlant])
   return { status: 201, data: await enrichPlant(plant!) }
 })
+
+function checkSexe(sexe: unknown): void {
+  if (sexe !== null && sexe !== undefined && !SEXES_VALIDES.includes(String(sexe))) {
+    throw new LocalHttpError(400, `Sexe invalide : ${sexe} (femelle | male | hermaphrodite)`)
+  }
+}
 
 async function loadPlant(cultureId: unknown, plantId: unknown): Promise<Row> {
   return oneOr404('SELECT * FROM "Plant" WHERE id_plant = ? AND id_culture = ?',
@@ -441,6 +451,19 @@ route('PUT', '/cultures/:culture_id/plants/:plant_id', async ({ params, body }) 
                    'substrat', 'id_recette_sol', 'id_pot', 'volume_pot_l', 'notes']) {
     if (p[f] !== null && p[f] !== undefined) upd[f] = p[f]
   }
+  // Sexe & reproduction : null explicite autorisé (sexe → inconnu)
+  if ('sexe' in p) {
+    checkSexe(p.sexe)
+    const nouveau = p.sexe ?? null
+    if (nouveau !== (plant.sexe ?? null)) {
+      upd.sexe = nouveau
+      if (nouveau === null) upd.date_sexage = null
+      else if (!p.date_sexage) upd.date_sexage = todayISO()
+    }
+  }
+  if (p.date_sexage) upd.date_sexage = p.date_sexage
+  if (p.conserve_repro !== null && p.conserve_repro !== undefined) upd.conserve_repro = !!p.conserve_repro
+  if (p.reverse_sts !== null && p.reverse_sts !== undefined) upd.reverse_sts = !!p.reverse_sts
   await updateById('Plant', 'id_plant', params.plant_id, upd)
   const updated = await one<Row>('SELECT * FROM "Plant" WHERE id_plant = ?', [params.plant_id])
   return { data: await enrichPlant(updated!) }
@@ -488,8 +511,36 @@ route('DELETE', '/cultures/:culture_id/plants/:plant_id', async ({ params }) => 
   await loadPlant(params.culture_id, params.plant_id)
   await run('DELETE FROM "ActionCalendrier" WHERE id_plant = ?', [params.plant_id])
   await run('UPDATE "Plant" SET id_plant_mere = NULL WHERE id_plant_mere = ?', [params.plant_id])
+  await run('UPDATE "Pollen" SET id_plant_source = NULL WHERE id_plant_source = ?', [params.plant_id])
+  await run('UPDATE "Croisement" SET id_plant_mere = NULL WHERE id_plant_mere = ?', [params.plant_id])
   await run('DELETE FROM "Plant" WHERE id_plant = ?', [params.plant_id])
   return { status: 204 }
+})
+
+// ═══ Écarter les mâles ═══════════════════════════════════════════════════════════
+// Miroir de POST /{culture_id}/ecarter-males : mâles (et en option hermaphrodites) sur pied,
+// sauf ceux « conservés pour la repro », passés en abandonne avec le motif en note.
+
+route('POST', '/cultures/:id/ecarter-males', async ({ params, body }) => {
+  await loadCulture(params.id)
+  const p = (body ?? {}) as Row
+  const sexes = p.inclure_hermaphrodites ? ['male', 'hermaphrodite'] : ['male']
+  const plants = await query<Row>(
+    `SELECT * FROM "Plant" WHERE id_culture = ?
+       AND sexe IN (${sexes.map(() => '?').join(', ')})
+       AND statut IN ('germination', 'veg', 'floraison')
+       AND (conserve_repro IS NULL OR conserve_repro = 0)`, [params.id, ...sexes])
+  const todayFr = frDate(todayISO())
+  const noms: unknown[] = []
+  for (const pl of plants) {
+    const note = `Écartée (${pl.sexe === 'male' ? 'mâle' : 'hermaphrodite'}) le ${todayFr}`
+    await updateById('Plant', 'id_plant', Number(pl.id_plant), {
+      statut: 'abandonne',
+      notes: pl.notes ? `${pl.notes}\n${note}` : note,
+    })
+    noms.push(pl.nom_affichage)
+  }
+  return { data: { nb_ecartes: noms.length, plantes: noms } }
 })
 
 // ═══ Clonage ═══════════════════════════════════════════════════════════════════
@@ -564,6 +615,7 @@ route('POST', '/cultures/:culture_id/plants/:plant_id/clone', async ({ params, b
       numero_plant: maxNum + i + 1,
       origine: 'clone',
       statut: 'germination',
+      sexe: mere.sexe ?? null, // un clone a le sexe de sa mère
       substrat: mere.substrat ?? null,
       id_recette_sol: mere.id_recette_sol ?? null,
       notes: p.notes ?? null,
@@ -624,6 +676,28 @@ route('GET', '/cultures/:id/calendrier', async ({ params, query: q }) => {
   return { data: await Promise.all(actions.map(enrichAction)) }
 })
 
+const ARROSAGE_ACTION_TYPES = ['arrosage_eau', 'arrosage_engrais', 'arrosage_tco']
+
+/** Miroir de _params_arrosage_par_plante (backend) : un arrosage « toute la culture » éclaté
+ *  en une action par plante porte le volume PAR PLANTE, sinon stats / coûts / stock comptent
+ *  le total N fois. volume_total_l garde le volume réellement versé. */
+function paramsArrosageParPlante(typeAction: unknown, parametres: unknown, nb: number): unknown {
+  if (!ARROSAGE_ACTION_TYPES.includes(String(typeAction)) || nb <= 0 || !parametres || typeof parametres !== 'object') return parametres
+  const p = { ...(parametres as Row) }
+  if (p.volume_total_l != null) return p
+  const total = Number(p.volume_l) || 0
+  if (total <= 0) return p
+  const par = Math.round((total / nb) * 10000) / 10000
+  Object.assign(p, { volume_l: par, volume_par_plante_l: par, volume_total_l: total, nb_plantes: nb })
+  if (Array.isArray(p.produits_calcules)) {
+    p.produits_calcules = (p.produits_calcules as Row[]).map(x =>
+      x && typeof x === 'object' && x.quantite != null
+        ? { ...x, quantite: Math.round((Number(x.quantite) / nb) * 10000) / 10000 }
+        : x)
+  }
+  return p
+}
+
 async function insertAction(cultureId: number, plantId: number | null, p: Row, globalCulture: boolean): Promise<Row> {
   const id = await insert('ActionCalendrier', {
     id_culture: cultureId,
@@ -655,8 +729,9 @@ route('POST', '/cultures/:id/actions', async ({ params, body }) => {
       `SELECT * FROM "Plant" WHERE id_culture = ? AND statut NOT IN ('recolte','curing','prete','abandonne','wpff')`,
       [cultureId])
     const created: Row[] = []
+    const pPlante = { ...p, parametres: paramsArrosageParPlante(p.type_action, p.parametres, plants.length) }
     for (const pl of plants) {
-      const action = await insertAction(cultureId, Number(pl.id_plant), p, false)
+      const action = await insertAction(cultureId, Number(pl.id_plant), pPlante, false)
       await handleActionEffects(action, culture)
       created.push(action)
     }
@@ -740,7 +815,13 @@ route('GET', '/cultures/:id/stats', async ({ params }) => {
   const plantsMap = new Map(plants.map(pl => [Number(pl.id_plant), String(pl.nom_affichage)]))
 
   const hauteurs: Record<string, Row[]> = {}
-  const arrosages: Row[] = []
+  // Un arrosage = une journée (miroir de get_stats backend) ; preparation_tco exclue
+  const ARROSAGE_TYPES: Record<string, 'volume_eau_l' | 'volume_engrais_l' | 'volume_tco_l'> = {
+    arrosage_eau: 'volume_eau_l', arrosage_engrais: 'volume_engrais_l', arrosage_tco: 'volume_tco_l',
+  }
+  type Jour = { date: string; volume_l: number; volume_eau_l: number; volume_engrais_l: number; volume_tco_l: number
+                nb_actions: number; plantes: Set<number>; global: boolean }
+  const parJour = new Map<string, Jour>()
   const intensites: Row[] = []
 
   for (const a of actions) {
@@ -751,9 +832,18 @@ route('GET', '/cultures/:id/stats', async ({ params }) => {
     if (type === 'hauteur_plante') {
       const nom = a.id_plant ? (plantsMap.get(Number(a.id_plant)) ?? 'Global') : 'Global'
       ;(hauteurs[nom] = hauteurs[nom] ?? []).push({ date: d, hauteur_cm: params2.hauteur_cm ?? null })
-    } else if (['arrosage_eau', 'arrosage_engrais', 'arrosage_tco', 'preparation_tco'].includes(type)) {
-      const volL = params2.volume_l
-      arrosages.push({ date: d, volume_ml: volL ? Math.round(Number(volL) * 1000) : null, type })
+    } else if (type in ARROSAGE_TYPES) {
+      let j = parJour.get(d)
+      if (!j) {
+        j = { date: d, volume_l: 0, volume_eau_l: 0, volume_engrais_l: 0, volume_tco_l: 0, nb_actions: 0, plantes: new Set(), global: false }
+        parJour.set(d, j)
+      }
+      // Action par plante : volume_par_plante_l fait foi (anciennes actions « toute la culture » = total)
+      const vol = Number(a.id_plant && params2.volume_par_plante_l ? params2.volume_par_plante_l : params2.volume_l) || 0
+      j.volume_l += vol
+      j[ARROSAGE_TYPES[type]] += vol
+      j.nb_actions += 1
+      if (a.id_plant) j.plantes.add(Number(a.id_plant)); else j.global = true
     } else if (type === 'intensite_lampe') {
       intensites.push({
         date: d,
@@ -762,10 +852,21 @@ route('GET', '/cultures/:id/stats', async ({ params }) => {
       })
     }
   }
+  const r2 = (v: number) => Math.round(v * 100) / 100
+  const arrosages = [...parJour.values()]
+    .sort((x, y) => x.date.localeCompare(y.date))
+    .map(j => ({
+      date: j.date,
+      volume_l: r2(j.volume_l), volume_eau_l: r2(j.volume_eau_l),
+      volume_engrais_l: r2(j.volume_engrais_l), volume_tco_l: r2(j.volume_tco_l),
+      nb_actions: j.nb_actions,
+      nb_plantes: j.global ? null : j.plantes.size,
+    }))
   return {
     data: {
       hauteurs,
       arrosages,
+      volume_arrosage_total_l: r2(arrosages.reduce((t, j) => t + j.volume_l, 0)),
       intensites_lampe: intensites,
       nb_actions_total: actions.length,
     },

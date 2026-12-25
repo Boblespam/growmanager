@@ -1,0 +1,205 @@
+Stock
+Total actif
+352.8 g
+Import / Export
+Nouveau stock
+En stock
+28
+Pour extraction
+0
+En curing
+0
+Fleur
+
+314.3 g
+
+17 actifs
+
+Hash
+
+17.5 g
+
+3 actifs
+
+Rosin
+
+21.0 g
+
+8 actifs
+
+Voir clôturés (54)
+VARIÉTÉ	TYPE	SPÉCIFICATIONS	SUBSTRAT / ENGRAIS	BOCAL	QUANTITÉ	DATE	ÂGE / DURÉE	
+
+Ivory Breath
+	Fleur	Indoor	
+LSO
+	Bocal 1L Miron VioletGlass #12 · 1 L	32.0 g	18/06/2025	1 an, 5 mois et 28 jours	
+
+
+B-45
+	Fleur	Indoor	
+LSO
+	Bocal 1L Miron VioletGlass #13 · 1 L	11.6 g	18/06/2025	1 an, 5 mois et 28 jours	
+
+
+Chemtex
+	Fleur	Indoor	
+LSO
+	Bocal 1L Miron VioletGlass #17 · 1 L	39.0 g	18/06/2025	1 an, 5 mois et 28 jours	
+
+
+Gorilla Zkittlez
+	Fleur	Indoor	
+LSO
+	Bocal 1L Miron VioletGlass #2 · 1 L	42.0 g	18/06/2025	1 an, 5 mois et 28 jours	
+
+
+Candy Dog
+	Fleur	Indoor	
+LSO
+	Bocal 1L Miron VioletGlass #11 · 1 L	50.0 g	18/06/2025	1 an, 5 mois et 28 jours	
+
+
+Runt'z T
+	Fleur	Indoor	
+LSO
+	Bocal 1L Miron VioletGlass #14 · 1 L	10.0 g	28/02/2026	9 mois et 18 jours	
+
+
+Bad Apple
+	Fleur	Indoor	
+LSO
+	Bocal 1L Miron VioletGlass #18 · 1 L	19.0 g	28/02/2026	9 mois et 18 jours	
+
+
+Ivory Breath
+	Rosin	Flower Rosin - 90µ	—	Pot 5mL Miron VioletGlass #11 · 5 mL	1.4 g	21/01/2026	10 mois et 25 jours	
+
+
+Lemon T S1
+	Rosin	Flower Rosin - 90µ	—	Pot 5mL Miron VioletGlass #2 · 5 mL	1.4 g	07/01/2026	11 mois et 9 jours	
+
+
+Chemtex
+	Rosin	Flower Rosin - 90µ	—	Pot 5mL Miron VioletGlass #12 · 5 mL	3.1 g	28/01/2026	10 mois et 18 jours	
+
+
+Frosty Purple Freak
+	Rosin	Flower Rosin - 120µ	—	Pot 5mL Miron VioletGlass #5 · 5 mL	1.9 g	21/01/2026	10 mois et 25 jours	
+
+
+OG Kush
+	Hash	73µ · Ice-O-Lator Dry	—	—	4.0 g	22/01/2023	3 ans, 10 mois et 24 jours	
+
+
+Blue Sunset #2
+Multivar x6 - 2026
+	Fleur	indoor	
+Coco
+Aptus
+	Bocal 1L Miron VioletGlass #1 · 1 L	8.4 g	28/05/2026	6 mois et 18 jours	
+
+
+Mimosa x Orange Punch #2
+Multivar x14 - 2026
+	Fleur	indoor	
+Coco
+Aptus
+	Bocal 1L Miron VioletGlass #10 · 1 L	9.0 g	28/05/2026	6 mois et 18 jours	
+
+
+Starfire OG #2
+Multivar x14 - 2026
+	Fleur	indoor	
+Coco
+Aptus
+	Bocal 1L Miron VioletGlass #21 · 1 L	8.4 g	28/05/2026	6 mois et 18 jours	
+
+
+Purple Papaya Paradise #1
+Multivar x14 - 2026
+	Fleur	indoor	
+Coco
+Aptus
+	Bocal 1L Miron VioletGlass #23 · 1 L	8.6 g	31/05/2026	6 mois et 15 jours	
+
+
+Lemon Tree 2.0 #2
+Multivar x14 - 2026
+	Fleur	indoor	
+Coco
+Aptus
+	Bocal 1L Miron VioletGlass #27 · 1 L	17.7 g	02/06/2026	6 mois et 14 jours	
+
+
+Pink Sunset #2
+Multivar x14 - 2026
+	Fleur	indoor	
+Coco
+Aptus
+	Bocal 1L Miron VioletGlass #25 · 1 L	15.7 g	02/06/2026	6 mois et 14 jours	
+
+
+Sour Diesel #1
+Multivar x14 - 2026
+	Fleur	indoor	
+Coco
+Aptus
+	Bocal 1L Miron VioletGlass #28 · 1 L	17.7 g	02/06/2026	6 mois et 14 jours	
+
+
+Tropicanna Banana #2
+Multivar x14 - 2026
+	Fleur	indoor	
+Coco
+Aptus
+	Bocal 1L Miron VioletGlass #3 · 1 L	11.1 g	02/06/2026	6 mois et 14 jours	
+
+
+BISCO 75-11 #2
+Multivar x14 - 2026
+	Fleur	indoor	
+Coco
+Aptus
+	Bocal 1L Miron VioletGlass #7 · 1 L	9.5 g	08/06/2026	6 mois et 8 jours	
+
+
+GTX 75-11 #2
+Multivar x14 - 2026
+	Fleur	indoor	
+Coco
+Aptus
+	Bocal 1L Miron VioletGlass #8 · 1 L	4.6 g	08/06/2026	6 mois et 8 jours	
+
+
+B-45
+	Rosin	Flower Rosin - 90µ	
+Aptus
+	—	3.4 g	23/09/2026	2 mois et 23 jours	
+
+
+B-45
+	Hash	73µ · FingerHash	—	Pot 10mL Miron VioletGlass #1 · 10 mL	0.8 g	24/10/2026	1 mois et 22 jours	
+
+
+Black Cherry Gushers
+	Rosin	Flower Rosin - 90µ	
+Aptus
+	—	3.4 g	28/10/2026	1 mois et 18 jours	
+
+
+Biscotti
+	Rosin	Flower Rosin - 90µ	
+Aptus
+	—	2.6 g	28/10/2026	1 mois et 18 jours	
+
+
+Designer Cake
+	Rosin	Flower Rosin - 90µ	
+Aptus
+	—	3.7 g	28/10/2026	1 mois et 18 jours	
+
+
+B-45
+	Hash	45µ · Ice-o-Lator WPFF	—	—	12.6 g	01/12/2026	15 jours	
+28 actifs · 352.8 g affichés

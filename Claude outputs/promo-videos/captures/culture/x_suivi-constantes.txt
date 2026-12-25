@@ -1,0 +1,151 @@
+🌡 Suivi des Constantes
+
+Température · Humidité · VPD — Capteurs Govee, Tapo et ESPHome
+
+Import CSV
+Lire maintenant
+
+CAPTEURS (3)
+
+Box 120x120
+GOVEE
+
+Grande Tente
+
+21.3°
+
+Temp
+
+56%
+
+Hum
+
+0.99
+
+VPD
+
+Box 60x120
+GOVEE
+
+Moyenne Tente
+
+16.2°
+
+Temp
+
+79%
+
+Hum
+
+0.34
+
+VPD
+
+Box 60x60
+GOVEE
+
+Petite Tente
+
+--
+
+Temp
+
+--
+
+Hum
+
+--
+
+VPD
+
+Hors ligne
+
+Box 120x120
+
+Grande Tente
+
+6h
+24h
+48h
+72h
+7j
+30j
+
+21.3°C
+
+Température
+
+56%
+
+Humidité
+
+0.99
+
+VPD kPa
+
+Végétation / Flo
+
+2026
+2025
+Afficher 2025
+
+TEMPÉRATURE (°C)(moyennes horaires)
+
+ven. 19 h
+dim. 01 h
+lun. 06 h
+mar. 11 h
+mer. 17 h
+ven. 19 h
+20.8°
+21.6°
+22.4°
+23.2°
+24°
+
+HUMIDITÉ (%RH)(moyennes horaires)
+
+ven. 19 h
+dim. 01 h
+lun. 06 h
+mar. 11 h
+mer. 17 h
+ven. 19 h
+0%
+25%
+50%
+75%
+100%
+
+VPD (KPA)(moyennes horaires)
+
+ven. 19 h
+dim. 01 h
+lun. 06 h
+mar. 11 h
+mer. 17 h
+ven. 19 h
+0kPa
+0.3kPa
+0.6kPa
+0.9kPa
+1.2kPa
+< 0.4
+Trop humide
+0.4–0.8
+Clone / Semis
+0.8–1.2
+Vég / Flo
+1.2–1.6
+Fin floraison
+> 1.6
+Trop sec
+
+Dernière lecture : 11/12/2026 19:46:24
+
+Dashboard
+Culture
+Calendrier
+Stock
+Plus
+0.9

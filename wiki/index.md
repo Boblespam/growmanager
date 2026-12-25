@@ -26,7 +26,7 @@ Content catalog for the GrowManager development wiki. Read this first when start
 
 - [[architecture/stack]] — Tech stack details, Docker services, startup sequence, pre-seeded data
 - [[architecture/patterns]] — Key dev patterns: migrations, enrichment, static-before-dynamic routes, M2M tables, JSON columns, pot formula
-- [[architecture/decisions]] — Architecture Decision Records (ADR-001 through ADR-008)
+- [[architecture/decisions]] — Architecture Decision Records (ADR-001 à ADR-012)
 - [[architecture/infrastructure-prod]] — Serveur de production (PC atelier) : specs Ubuntu, accès SSH, ports, services colocalisés (Home Assistant, Pi-hole), pièges d'encodage export/import
 
 ---
@@ -78,11 +78,14 @@ Content catalog for the GrowManager development wiki. Read this first when start
 - [[features/mobile-app]] — App Android Capacitor : config, build APK CI, écran premier lancement, accès distant Tailscale
 - [[features/mobile-standalone]] — Mode autonome (Phase B) : SQLite embarqué, backend local TS, dual-mode, sauvegarde .zip, limites
 - [[features/i18n]] : Multilingue FR/EN/DE/ES : étude, inventaire, architecture et plan par sprints (planifié, non lancé)
+- [[features/donnees-standard]] : Données standard pré-remplies (listes Paramétrage) : démarrage vide + boutons « Charger les valeurs standard », sans écrasement (livré 2026-11-04 ; catalogue breeders abandonné)
 
 ---
 
 ## Bugs
 
+- [[bugs/volumes-arrosage-toutes-plantes]] : volumes des arrosages « toutes les plantes » comptés N fois (stats, stock engrais), corrigé 2026-12-16
+- [[bugs/clavier-masque-champs-mobile]] — clavier Android qui recouvre les champs en bord à bord (corrigé 2026-11-18)
 - [[bugs/drawer-decale-space-y]] — drawers Origine stock / bocal décalés de 24 px par la marge space-y du parent (corrigé 2026-10-23)
 - [[bugs/tapoconfig-migration-race]] — race `create_all()` entre les 2 workers uvicorn (corrigé 2026-10-23)
 - [[bugs/version-bump-lockfile-deps]] — bump de version et lockfile

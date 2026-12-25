@@ -1,0 +1,31 @@
+🍫
+Extractions Hash
+Toutes les années
+2026
+Import / Export
+Nouvelle extraction
+
+Rendement moyen
+
+9.7%
+
+Total entrée
+
+130.0 g
+
+🍫
+
+Hash extrait
+
+12.6 g
+
+Extractions
+
+1 (0🥁 1🧊)
+
+Cliquez sur une ligne pour voir les détails
+
+1 extraction au total
+
+VARIÉTÉ	TYPE	ENTRÉE	HASH EXTRAIT	RENDEMENT	DATE	
+B-45	🧊 Ice-o-lator	130.0 g	12.60 g	9.7%	01/12/2026	

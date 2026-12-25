@@ -1,9 +1,3 @@
-feat: categorie d'actions Training & Taille (SOG, SCROG, LST, HST...) avec intensite commune
+fix: stats arrosage, volumes "toutes les plantes" comptes une fois par plante
 
-- Nouvelle categorie training : 11 nouvelles actions + defoliation, etetage, pincage et mise en place du filet deplaces
-- Echelle d'intensite Legere / Normale / Forte / Intense (lourde historique affichee Forte)
-- Parametres des actions affiches avec leurs libelles dans le detail du jour
-- Libelles des nouvelles actions dans calendrier global, PDF calendrier et rapport PDF
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_01DQFniUx4yNEaQJVZBh3uBF
+L eclatement d un arrosage global en actions par plante recopiait le volume total sur chaque action (stats xN, stock engrais deduit N fois). Normalisation par plante a la creation (backend + local), stats basees sur volume_par_plante_l, migration idempotente des donnees existantes.

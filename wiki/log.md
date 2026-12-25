@@ -6,6 +6,235 @@ Format: `## [YYYY-MM-DD] <operation> | <description>`
 
 ---
 
+## [2026-12-16] Fix | Stats arrosage : volumes « toutes les plantes » comptés N fois
+
+Signalé par Pik : l'onglet Stats affichait 90 à 117 L par jour pour 10 à 13 L versés. Cause : l'éclatement d'un arrosage global en une action par plante recopiait le volume total dans `volume_l` de chaque action. Effets : stats ×N, stock d'engrais décompté N fois, produits du calendrier gonflés ×N. Correctif : normalisation par plante à la création (backend + local), stats basées sur `volume_par_plante_l`, migration idempotente des données existantes (backend `db_init`, SQLite local v7). Stock déjà décompté en trop non recrédité. `tsc` OK, migration testée sur copie des données de prod. Validé par Pik. Voir [[bugs/volumes-arrosage-toutes-plantes]].
+
+### Files modified
+- `backend/app/routers/cultures.py`, `backend/app/db_init.py`
+- `frontend/src/local/handlers/cultures.ts`, `frontend/src/local/db.ts`, `frontend/src/local/schema.ts`
+- `wiki/bugs/volumes-arrosage-toutes-plantes.md`, `wiki/index.md`, `wiki/log.md`, `CHANGELOG.md`
+
+## [2026-12-03] Feature | Classement des variétés : notes en demi-étoiles
+
+Demande de Pik : pouvoir mettre 3,5 ou 4,5 sur les 4 notes (goût, odeur, texture, facilité d'extraction). Le stockage acceptait déjà les décimales (colonnes `FLOAT` Postgres et SQLite local, Pydantic `ge=0, le=5`), et l'affichage `Stars` gérait déjà le remplissage partiel : seul `StarInput` était limité aux entiers. Nouveau `StarInput` : deux zones de clic par étoile (gauche = x,5, droite = x), remplissage partiel au survol, étoiles 30 px pour le tactile, re-clic sur la valeur = effacer. Note chiffrée ajoutée à côté des étoiles dans la modale de détail. Moyenne, tri et export CSV inchangés (déjà en décimal). `tsc` OK. Validé par Pik.
+
+### Files modified
+- `frontend/src/pages/ClassementVarietes.tsx`
+- `wiki/frontend/pages.md`, `wiki/roadmap.md`, `wiki/log.md`, `CHANGELOG.md`
+
+## [2026-11-19] Décision | Intégration des capteurs climat : CresControl & Home Assistant
+
+Étude du CresControl Pro Climate Bundle (Crescience) pour GrowManager et Home Assistant. Décision : connecteur CresControl unique à deux modes (autonome : l'appli Android parle au WebSocket local ; serveur : connecteur dans le backend Docker, HA lit via l'API REST GrowManager), aucune dépendance au cloud Crescience, la régulation reste dans le boîtier. Connecteur Home Assistant générique séparé pour les autres matériels (dont OpenGrowBox). Écartés : intégration HA communautaire comme socle, dépendance à OpenGrowBox. Aucune modification applicative. Voir ADR-012 dans [[architecture/decisions]] et la section « Capteurs climat » de [[roadmap]].
+
+### Files modified
+- `wiki/roadmap.md`, `wiki/architecture/decisions.md`, `wiki/index.md`, `wiki/log.md`
+
+---
+
+## [2026-11-18] Fix | App mobile : le clavier ne masque plus les champs
+
+Signalé par Pik : sur l'APK, le clavier passait par-dessus les champs en cours de saisie. Cause : bord à bord imposé par targetSdk 36, `adjustResize` ignoré, et le listener d'insets de Capacitor 7 (`adjustMarginsForEdgeToEdge: force`) ne tient compte que des barres système. Correctif : `MainActivity` personnalisée (marge basse = max(barres système, clavier)) copiée par la CI, et recentrage JS du champ actif (`focusin` + `resize`, écran tactile uniquement). `tsc` OK, Java compilé par la CI uniquement. Validé par Pik. Voir [[bugs/clavier-masque-champs-mobile]].
+
+### Files modified
+- `frontend/native/android/MainActivity.java` (nouveau), `frontend/src/utils/keyboardScroll.ts` (nouveau), `frontend/src/main.tsx`, `.github/workflows/android-apk.yml`
+- `wiki/bugs/clavier-masque-champs-mobile.md` (nouveau), `wiki/features/mobile-app.md`, `wiki/roadmap.md`, `wiki/index.md`, `CHANGELOG.md`
+
+---
+
+## [2026-11-18] Fix | Capteurs Govee : vraie cause d'erreur + nouvel essai automatique
+
+Après le déploiement de la v3.19.0, les deux H5179 sont passés hors ligne. Diagnostic avec Pik : logs `502 Bad Gateway` / `read operation timed out`, test serveur → Google OK, Govee `504` en IPv4 (pas d'IPv6 chez Govee). Panne côté Govee, aucune régression. Le message « Aucune donnée — vérifier device_id et SKU », affiché pour toute erreur, induisait en erreur. Correctif : lecture V2 qui renvoie la cause, nouvel essai sur erreur passagère, délais 20 s (fond) / 12 s (manuel), lecture manuelle en parallèle. Testé avec des réponses Govee simulées (504 puis OK, délais dépassés, 502, 401, 429, code 400, ConnectError, capacités vides) et sur la route `/api/govee/poll`. Validé par Pik. Voir [[features/sensor-integration#Résilience aux pannes de l'API Govee (2026-11-18)|la section]].
+
+### Files modified
+- `backend/app/services/govee_poller.py`, `backend/app/routers/capteurs.py`
+- `wiki/features/sensor-integration.md`, `wiki/roadmap.md`, `CHANGELOG.md`
+
+---
+
+## [2026-11-18] Feature | Sexe des plantes & reproduction (graines régulières)
+
+Préparation des runs en graines régulières et de la création de graines. Option B retenue par Pik (sexe + traçabilité reproduction), avec une simple case « conservée pour la repro » au lieu d'un statut dédié. Sexe sur la plante (inconnu par défaut pour une régulière, femelle sinon, hérité par les clones), sexage rapide, « Écarter les mâles » qui épargne les plantes conservées, collecte de pollen depuis une plante, plante mère réelle dans les croisements, liste des plantes candidates. Migration avec backfill unique (tout en femelle sauf les régulières). Correctif au passage : `PlantRead` filtrait les champs clonage (`nom_plant_mere`, `statut_clone`, `nb_clones`…) en mode serveur, ils sont maintenant renvoyés. Testé sur SQLite (routes FastAPI réelles + migration locale v5 → v6), `tsc` OK. Validé par Pik. Voir [[features/plant-lifecycle#Sexe & reproduction (2026-11-18)|la section]].
+
+### Files modified
+- `backend/app/models/all_models.py`, `backend/app/db_init.py`, `backend/app/schemas/culture.py`, `backend/app/schemas/croisement.py`, `backend/app/routers/cultures.py`, `backend/app/routers/croisement.py`
+- `frontend/src/api/cultures.ts`, `frontend/src/api/croisement.ts`, `frontend/src/components/culture/PlantesTab.tsx`, `frontend/src/components/culture/CollectePollenModal.tsx` (nouveau), `frontend/src/pages/Croisement.tsx`
+- `frontend/src/local/schema.ts`, `frontend/src/local/db.ts`, `frontend/src/local/handlers/cultures.ts`, `frontend/src/local/handlers/cultures-helpers.ts`, `frontend/src/local/handlers/croisement.ts`
+- `wiki/features/plant-lifecycle.md`, `wiki/database/database-culture.md`, `wiki/database/database-overview.md`, `wiki/frontend/pages.md`, `wiki/features/mobile-standalone.md`, `wiki/roadmap.md`, `CHANGELOG.md`
+
+---
+
+## [2026-11-08] Fix | Suivi des constantes : fenêtre 72h + comparaison N-1
+
+Ajout d'une fenêtre 72h entre 48h et 7j (agrégée à l'heure côté backend car > 48h). Correction de la courbe année précédente en 6h/24h/48h : la fusion se faisait par index alors que les relevés N-1 (import CSV) n'ont pas le même pas que les relevés live en données brutes. Appariement par horodatage avec tolérance (15 min brut, 90 min horaire). Validé par Pik. Voir [[features/sensor-integration#Comparaison année précédente (N-1) — fix 2026-11-08|la section]].
+
+### Files modified
+- `frontend/src/pages/SuiviConstantes.tsx`
+- `wiki/features/sensor-integration.md`, `wiki/frontend/pages.md`, `wiki/roadmap.md`, `CHANGELOG.md`
+
+## [2026-11-06] Fix | Capteurs hors ligne : valeurs masquées
+
+Un capteur déconnecté (icône Wi-Fi barrée) affichait encore ses dernières valeurs en couleur. Désormais, au-delà de 15 min sans lecture : `--` partout, carte grisée, libellé « Hors ligne depuis X » (min < 1 h, h jusqu'à 48 h, j jusqu'à 30 j, puis « Hors ligne »). Choix de `--` plutôt que 0 (0 est une vraie valeur et colorerait le VPD). Graphiques inchangés. Validé par Pik. Voir [[features/sensor-integration#Statut hors ligne (2026-11-06)|la section]].
+
+### Files modified
+- `frontend/src/utils/sensorStatus.ts` (nouveau), `frontend/src/pages/SuiviConstantes.tsx`, `frontend/src/pages/Dashboard.tsx`, `frontend/src/pages/Parametrage.tsx`
+- `wiki/features/sensor-integration.md`, `wiki/roadmap.md`, `CHANGELOG.md`
+
+## [2026-11-04] Décision | Données standard : chantier 2 (breeders) abandonné
+
+Un catalogue de 178 breeders et un bouton « Charger les breeders standard » avaient été préparés (non livrés). Décision de Pik : liste bien trop grande, un grower amateur n'aura jamais tous ces breeders dans son catalogue. Code retiré, aucune modification applicative. Voir [[features/donnees-standard#5. Chantier 2 : breeders, puis variétés|la section 5]].
+
+### Files modified
+- `wiki/features/donnees-standard.md`, `wiki/roadmap.md`, `wiki/architecture/decisions.md`, `wiki/index.md`
+
+## [2026-11-04] Feature | Données standard : chantier 1 (listes de Paramétrage)
+
+Boutons « Tout charger » et « Charger les valeurs standard » par section dans Paramétrage, standard unique `frontend/src/data/standard-parametres.json` (42 listes, 261 valeurs, construit depuis la base de prod de Pik avec ses arbitrages). Démarrage vide : `LISTE_DEFAULTS` supprimé des deux côtés, seules les valeurs verrouillées sont seedées ; types de stock Fleur, Trim, WPFF, Hash, Rosin verrouillés. Fournisseurs des packs de graines sur la liste paramétrable (migration unique table vers liste). Doublons comparés sans casse ni accents, y compris à l'ajout en mode autonome (corrigé). `govee_config` exclue. Validé par Pik. Voir [[features/donnees-standard#4bis. Chantier 1 : réalisation (validé 2026-11-04)|la réalisation]].
+
+### Files modified
+- `backend/app/routers/parametre.py`, `backend/app/db_init.py`
+- `frontend/src/data/standard-parametres.json` (nouveau), `frontend/src/api/parametres.ts`, `frontend/src/pages/Parametrage.tsx`, `frontend/src/components/NouveauPackModal.tsx`, `frontend/src/local/seeds.ts`, `frontend/src/local/handlers/parametres.ts`
+- `wiki/features/donnees-standard.md`, `wiki/roadmap.md`, `wiki/architecture/decisions.md`, `wiki/api/api-infrastructure.md`, `wiki/index.md`, `CHANGELOG.md`
+
+## [2026-11-01] Décision | Données standard : démarrage vide + boutons
+
+Révision par Pik : rien n'est rempli à l'installation, le standard se charge uniquement par les boutons de Paramétrage (global + par section). Les types de stock testés par égalité dans le code passent sous cadenas (ADR-009). ADR-011 révisé. Voir [[features/donnees-standard]].
+
+## [2026-11-04] Feature | Suivi de culture : action « Détection d'une carence »
+
+Demandé par Pik : troisième action de détection dans Mesures & Soins, avec choix de la carence dans une liste paramétrable.
+
+**Frontend :**
+- `actionTypes.ts` : nouvelle action `detection_carence` (🍂, après `detection_parasite`), champs `carences` (nouveau type `multi_liste` + `listeNom: 'carences'`) et `intensite`. `formatActionParams` gère les tableaux (jointure par virgule, tableau vide ignoré).
+- `ActionModal.tsx` : composant `MultiListeField` (pastilles cliquables, sélection multiple) branché sur `useParametreListe`.
+- `Parametrage.tsx` : nouvelle section « Suivi de culture » avec la liste `carences`.
+- `local/seeds.ts` : défaut `carences` pour le mode standalone.
+
+**Backend :** `routers/parametre.py` `LISTE_DEFAULTS["carences"]` (12 éléments, seedé au démarrage si la liste est vide) ; `routers/cultures.py` + `local/handlers/cultures-helpers.ts` : `detection_carence` ajouté aux actions informationnelles.
+
+Aucune migration. Voir [[database/database-culture]]. Validé par Pik.
+
+---
+
+## [2026-11-03] Fix | SensorDayChart : échelle Y automatique selon les données du jour
+
+Demandé par Pik : dans la modale jour du calendrier global et le panneau jour du calendrier de culture, les courbes température / humidité / VPD étaient plates (domaine fixe 10-40 °C, 0-100 %, 0-3 kPa).
+
+**`components/SensorDayChart.tsx` :** `METRICS` porte `minSpan`, `step`, `bounds` au lieu de `domain`. Nouveau helper `computeDomain()` : min/max des moyennes horaires affichées (tous capteurs) + marge 10 %, écart minimum (2 °C / 5 % / 0,2 kPa), arrondi au pas (1 °C / 5 % / 0,1 kPa), bornes humidité 0-100 et VPD ≥ 0. Ticks arrondis à 2 décimales. Un seul composant, donc les deux calendriers restent identiques. Voir [[features/sensor-integration]].
+
+Aucune migration. Validé par Pik.
+
+---
+
+## [2026-11-03] Feature | Calendrier global : compteurs par jour, libellés lampe, bloc capteurs jour / nuit
+
+Demandé par Pik : sur `/calendrier`, 20 « events » et 8 « arrosages » affichés pour 5 actions et 1 arrosage (une action par plante).
+
+**`CalendrierGlobal.tsx` :**
+- Helper `compterDistincts()` : clé `jour|id_culture|type_action` (événements) ou `jour|id_culture` (arrosages, traitements). Appliqué aux stats du mois et à l'en-tête de la DayModal. Deux cultures arrosées le même jour = 2 (choix par culture).
+- DayCell : suppression du `×N`, nombre de plantes en `title`. DayModal : « N plantes » par type.
+- `actionMeta()` : repli sur `ACTION_MAP` (actionTypes.ts) avant le code brut.
+
+**Bloc capteurs `components/SensorMonthChart.tsx` (nouveau), sous les stats :**
+- Logs du mois via `capteursAPI.getLogs` (moyennes horaires backend > 48 h), une série par capteur.
+- Nouveau `GET /api/calendrier/horaires-lampe?date_fin=` (backend `routers/calendrier.py` + miroir `local/handlers/transverses.ts`, `getHorairesLampe` dans `api/calendrier.ts`) : actions `horaires_lampe` (`heure_debut`/`heure_fin`) jusqu'à date_fin, dédoublonnées par (culture, jour), avec `id_espace` de la culture.
+- `buildSegments()` : segments jour [allumage, extinction[ et nuit jusqu'au prochain allumage, horaire en vigueur chaque jour (dernier ≤ date, espace du capteur), extinction après minuit gérée, segment > 12 h coupé en 2 (1/2, 2/2). Sans horaire : 0h-12h / 12h-24h.
+- Résumé par capteur moyenne jour / nuit ; courbes sur axe temps numérique, point plein = jour, creux = nuit, infobulle avec la période exacte.
+- Mode autonome : pas de capteurs → « Aucune donnée capteur ce mois-ci ».
+
+Aucune migration. Validé par Pik.
+
+### Files modified
+- `frontend/src/pages/CalendrierGlobal.tsx`, `frontend/src/components/SensorMonthChart.tsx` (nouveau), `frontend/src/api/calendrier.ts`
+- `backend/app/routers/calendrier.py`, `frontend/src/local/handlers/transverses.ts`
+- `CHANGELOG.md`, `wiki/log.md`, `wiki/frontend/pages.md`, `wiki/api/api-calendrier.md`
+
+## [2026-11-03] Feature | Actions : cible multi-plantes, photos retirées de la modale, action 📷 automatique depuis la galerie
+
+Demandé par Pik : pouvoir cibler un groupe de plantes dans les actions, comme pour les arrosages.
+
+**ActionModal.tsx :**
+- Cible en pills (même UX qu'ArrosageModal) : 🏠 Espace uniquement / 🌿 Toutes les plantes / plantes une par une. Tout décoché → retour à « Toutes les plantes ». `initialPlantId` → plante précochée.
+- Plusieurs plantes → une action par plante, envoyées séquentiellement (effets de statut appliqués plante par plante).
+- `requiredPlantStatut` : action visible seulement si toutes les plantes cochées ont le statut ; action désélectionnée si la sélection devient incompatible.
+- Catégorie `photo` retirée de la modale (zone upload supprimée). Le type `photo` reste dans `actionTypes.ts` pour l'affichage des actions existantes.
+
+**Action 📷 automatique :**
+- Backend `routers/photos.py` : helper `_sync_photo_action(db, id_culture, id_plant, jour)` appelé à l'upload et à la suppression. Une action `photo` par (culture, plante ou NULL, jour), `parametres.nb_photos` = nb de photos du jour, `auto: true` à la création. Supprimée à 0 photo. Culture déduite de la plante si `id_culture` absent ; photo hors culture ignorée.
+- Mode autonome : miroir `syncPhotoAction` dans `local/handlers/photos.ts`.
+- `PhotoGallery.tsx` : invalidation de `['calendrier']` après upload/suppression.
+- Les photos existantes n'ont pas d'action rétroactive (backfill non fait).
+
+**Mode autonome stats :** `local/handlers/cultures.ts` aligné sur la correction arrosages de la 3.14.3 (regroupement par jour, litres, `preparation_tco` exclue, `volume_arrosage_total_l`). Oubli de la 3.14.3 : seul le backend serveur avait été corrigé.
+
+Aucune migration. Validé par Pik.
+
+### Files modified
+- `frontend/src/components/culture/ActionModal.tsx`, `frontend/src/components/culture/PhotoGallery.tsx`
+- `backend/app/routers/photos.py`, `frontend/src/local/handlers/photos.ts`, `frontend/src/local/handlers/cultures.ts`
+- `CHANGELOG.md`, `wiki/log.md`, `wiki/frontend/pages.md`
+
+## [2026-11-03] Fix | Stats culture : arrosages regroupés par jour et affichés en litres
+
+Signalé par Pik : 106 « arrosages » affichés alors qu'il arrose plusieurs plantes en une fois, et graphique illisible (une barre par action, en mL, dates répétées).
+
+**Cause :** `ArrosageModal` crée une action par plante sélectionnée (`volume_l` = volume par plante) ; `GET /cultures/{id}/stats` renvoyait une entrée par action, `preparation_tco` incluse.
+
+**Corrections :**
+- Backend (`get_stats`, `routers/cultures.py`) : `arrosages` = une entrée par jour `{date, volume_l, volume_eau_l, volume_engrais_l, volume_tco_l, nb_actions, nb_plantes}` (`nb_plantes` null si action globale). Somme des `volume_l` du jour (par plante pour les actions individuelles, total pour une action globale). `preparation_tco` exclue. Nouveau champ `volume_arrosage_total_l`.
+- Frontend (`StatsTab.tsx`, type `Stats` dans `api/cultures.ts`) : case « Jours d'arrosage » + total en L ; graphique en L, barres empilées par type, axe JJ/MM, moyenne par arrosage, infobulle détaillée.
+
+Aucune migration. Validé par Pik.
+
+### Files modified
+- `backend/app/routers/cultures.py`, `frontend/src/api/cultures.ts`, `frontend/src/components/culture/StatsTab.tsx`
+- `CHANGELOG.md`, `wiki/log.md`, `wiki/frontend/pages.md`
+
+## [2026-11-01] Fix | Calendrier de suivi de culture : légende, regroupement des icônes, récoltes prévues
+
+Signalé par Pik : la légende (pastilles de couleur) ne correspondait à rien dans les cases (emojis seuls), et l'icône « Récolte prévue » n'apparaissait jamais sur les dates de récolte attendues.
+
+**Causes :**
+- Les cases n'affichaient aucune couleur de catégorie : la légende n'avait pas d'équivalent visuel.
+- La fenêtre de récolte côté calendrier n'utilisait que `plant.date_debut_flo` (rempli uniquement par l'action « Début floraison » sur la plante), alors que le backend (`_compute_harvest_date`, bandeau culture) se rabat sur `culture.date_debut_floraison` puis `culture.date_passage_12_12`.
+- Affichage prévu pour une seule plante : une ligne par plante dans chaque case.
+- Cases vides en blanc en mode nuit (classe Tailwind invalide `dark:bg-gray-700/50/30`).
+
+**Corrections (`CalendrierCulture.tsx`) :**
+- Actions regroupées par type dans les cases : icône + `×N` + trait de couleur de la catégorie sous l'icône (même couleur que la légende). Max 6 types par case, infobulle avec libellé et plantes.
+- Légende : ajout de la catégorie Photo.
+- Helper `computeHarvestRange()` : même chaîne de repli que le backend (plante → floraison culture → 12/12 culture), plantes récoltées/séchage/curing/prête/abandonnées exclues. Nouvelles props `dateDebutFloraison` et `datePassage1212` passées par `Culture.tsx`.
+- Fenêtre de récolte : une ligne ⏳ par variété avec `×N` plantes (max 3 par case). Les actions `recolte_prevue` stockées ne sont plus affichées en double les jours couverts par la fenêtre.
+- Encadré « Récoltes prévues » regroupé par variété et trié par date, message explicite tant qu'aucune floraison n'est saisie, mention des plantes sans durée de floraison connue (clone, variété non renseignée), variantes mode nuit.
+
+Aucune migration. Validé par Pik. Reste ouvert : l'action `passage_12_12` est gérée par le backend mais absente du catalogue d'actions (voir roadmap).
+
+### Files modified
+- `frontend/src/components/culture/CalendrierCulture.tsx`, `frontend/src/pages/Culture.tsx`
+- `CHANGELOG.md`, `wiki/frontend/pages.md`, `wiki/roadmap.md`
+
+## [2026-10-30] Fix | PPFD / DLI tient compte de l'intensité du dimmer
+
+Signalé par Pik : lampe à 30 % mais PPFD calculé sur les 550 W bruts (955 µmol/m²/s au lieu d'environ 286). `StatsTab.tsx` utilise maintenant `puissance_w × dernier puissance_apres / 100` (action `intensite_lampe` la plus récente par date, bornée 0 à 100, 100 % par défaut). Formules inchangées : PPFD = W effectifs × 2,5 µmol/J ÷ surface ; DLI = PPFD × heures × 0,0036. Case Lampe : W effectifs + « X % de N W · surface ». Aucune migration. Validé par Pik.
+
+### Files modified
+- `frontend/src/components/culture/StatsTab.tsx`
+- `CHANGELOG.md`, `wiki/roadmap.md`
+
+## [2026-10-30] Décision | Données standard : décisions de Pik
+
+Plan validé. Vérification par nom avant insertion (indispensable avec un bouton pressable plusieurs fois, environ une demi-journée d'effort en plus). Rien d'automatique à la mise à jour : standard complet à la première installation, puis bouton « Compléter avec les valeurs standard » qui réajoute tout ce qui manque. Pas de variétés. Fournisseurs des packs de graines sur la liste paramétrable (option A, find-or-create dans la table `Fournisseur`). ADR-011 validé. Voir [[features/donnees-standard]].
+
+### Files modified
+- `wiki/features/donnees-standard.md`, `wiki/roadmap.md`, `wiki/architecture/decisions.md`, `wiki/index.md`
+
+## [2026-10-30] Plan | Données standard pré-remplies (listes, breeders, variétés)
+
+Demande de Pik : faire de ses valeurs de Paramétrage le standard livré à tous (chantier 1), puis pré-remplir les breeders et éventuellement les variétés (chantier 2). Décision Pik : inséré en base pour tout le monde via les mises à jour Play et Docker, jamais d'écrasement des données existantes, doublons tolérés. Constat : le seed actuel ne touche que les listes vides et les valeurs par défaut sont dupliquées backend / autonome. Plan proposé : JSON unique partagé + seed versionné additif. Recommandation : breeders oui, variétés non en base (catalogue de suggestion possible). Rien n'est lancé. Voir [[features/donnees-standard]].
+
+### Files modified
+- `wiki/features/donnees-standard.md` (nouveau), `wiki/roadmap.md`, `wiki/architecture/decisions.md` (ADR-011 brouillon), `wiki/index.md`
+
 ## [2026-10-28] Feature | Catégorie d'actions « Training & Taille »
 
 Demande de Pik : toutes les techniques de training (SOG, SCROG...) avec une intensité comme pour la défoliation, dans une catégorie dédiée plutôt que dans Mesures & Soins (trop chargée). Nouvelle catégorie `training` (« Training & Taille », `bg-emerald-600`) avec 11 nouvelles actions + Défoliation, Étêtage, Pinçage et Mise en place du filet déplacés (le filet reste une action distincte de la mise en place SCROG : on peut poser un filet sans palisser). Échelle commune `INTENSITE_OPTIONS` (`legere`/`normale`/`forte`/`intense`), `lourde` historique affichée « Forte ». Nouveau helper `formatActionParams()` pour afficher les paramètres avec leurs libellés. Aucune migration (type_action VARCHAR, détails dans `parametres`). Clés `palissage` et `lollipopping` reprises du rapport PDF backend où elles existaient déjà. Validé par Pik.

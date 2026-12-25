@@ -10,6 +10,7 @@ import {
 } from 'recharts'
 import { Thermometer, Droplets, Wind, RefreshCw, Wifi, WifiOff, Upload, CheckCircle, AlertCircle, X } from 'lucide-react'
 import { capteursAPI, GoveeDevice, TemperatureLog, CsvImportResult } from '../api/capteurs'
+import { isSensorOnline, offlineLabel } from '../utils/sensorStatus'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -17,6 +18,7 @@ const WINDOWS = [
   { label: '6h',   heures: 6   },
   { label: '24h',  heures: 24  },
   { label: '48h',  heures: 48  },
+  { label: '72h',  heures: 72  },
   { label: '7j',   heures: 168 },
   { label: '30j',  heures: 720 },
 ]
@@ -69,15 +71,14 @@ function SensorCard({
   selected: boolean
   onClick: () => void
 }) {
-  const isRecent = device.derniere_lecture
-    ? (Date.now() - new Date(device.derniere_lecture).getTime()) < 15 * 60 * 1000
-    : false
+  const isRecent = isSensorOnline(device.derniere_lecture)
 
   return (
     <button
       onClick={onClick}
       className={`
         w-full text-left p-4 rounded-xl border-2 transition-all
+        ${!isRecent ? 'opacity-60' : ''}
         ${selected
           ? 'border-teal-500 bg-teal-50 dark:bg-teal-900/20 shadow-md'
           : 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 hover:border-teal-300 hover:shadow'}
@@ -100,7 +101,21 @@ function SensorCard({
         <p className="text-xs text-gray-400 dark:text-gray-500 mb-2">{device.nom_espace}</p>
       )}
 
-      {device.derniere_temperature != null ? (
+      {!isRecent ? (
+        <>
+          <div className="grid grid-cols-3 gap-1">
+            {['Temp', 'Hum', 'VPD'].map(l => (
+              <div key={l} className="text-center">
+                <p className="text-lg font-bold text-gray-400 dark:text-gray-500">--</p>
+                <p className="text-xs text-gray-400 dark:text-gray-500">{l}</p>
+              </div>
+            ))}
+          </div>
+          <p className="text-xs text-gray-400 dark:text-gray-500 text-center mt-2">
+            {offlineLabel(device.derniere_lecture)}
+          </p>
+        </>
+      ) : device.derniere_temperature != null ? (
         <div className="grid grid-cols-3 gap-1">
           <div className="text-center">
             <p className="text-lg font-bold text-orange-600 dark:text-orange-400">
@@ -168,20 +183,44 @@ function SensorChart({
 
   const hasPrevData = prevLogs.length > 0
 
-  // Fusion des deux séries par position relative dans la fenêtre
+  // Fusion des deux séries par horodatage (et non par index) :
+  // en données brutes (≤ 48h) les relevés N-1 (souvent issus d'un import CSV)
+  // n'ont pas le même pas que les relevés actuels, un appariement par index
+  // décalait / tronquait la courbe N-1.
   const chartData = useMemo(() => {
     const prevYear = new Date(prevDateFin).getFullYear()
-    return logs.map((l, i) => ({
-      ts:          l.date_heure,
-      label:       formatDate(l.date_heure, heures),
-      temperature: l.temperature != null ? Number(l.temperature.toFixed(1)) : null,
-      humidite:    l.humidite    != null ? Number(l.humidite.toFixed(1))    : null,
-      vpd:         l.vpd         != null ? Number(l.vpd.toFixed(3))         : null,
-      temperature_prev: prevLogs[i]?.temperature != null ? Number(prevLogs[i].temperature!.toFixed(1)) : null,
-      humidite_prev:    prevLogs[i]?.humidite    != null ? Number(prevLogs[i].humidite!.toFixed(1))    : null,
-      vpd_prev:         prevLogs[i]?.vpd         != null ? Number(prevLogs[i].vpd!.toFixed(3))         : null,
-      _prevYear: prevYear,
-    }))
+    // Décalage entre la fenêtre N-1 et la fenêtre courante
+    const offsetMs = Date.now() - new Date(prevDateFin).getTime()
+    const prevSorted = prevLogs
+      .map(p => ({ t: new Date(p.date_heure).getTime() + offsetMs, p }))
+      .sort((a, b) => a.t - b.t)
+    // Tolérance : 15 min en brut, 90 min en moyennes horaires
+    const tolMs = (heures <= 48 ? 15 : 90) * 60 * 1000
+    const findPrev = (t: number): TemperatureLog | undefined => {
+      if (prevSorted.length === 0) return undefined
+      let lo = 0, hi = prevSorted.length - 1
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1
+        if (prevSorted[mid].t < t) lo = mid + 1; else hi = mid
+      }
+      let best = prevSorted[lo]
+      if (lo > 0 && Math.abs(prevSorted[lo - 1].t - t) < Math.abs(best.t - t)) best = prevSorted[lo - 1]
+      return Math.abs(best.t - t) <= tolMs ? best.p : undefined
+    }
+    return logs.map(l => {
+      const p = findPrev(new Date(l.date_heure).getTime())
+      return {
+        ts:          l.date_heure,
+        label:       formatDate(l.date_heure, heures),
+        temperature: l.temperature != null ? Number(l.temperature.toFixed(1)) : null,
+        humidite:    l.humidite    != null ? Number(l.humidite.toFixed(1))    : null,
+        vpd:         l.vpd         != null ? Number(l.vpd.toFixed(3))         : null,
+        temperature_prev: p?.temperature != null ? Number(p.temperature.toFixed(1)) : null,
+        humidite_prev:    p?.humidite    != null ? Number(p.humidite.toFixed(1))    : null,
+        vpd_prev:         p?.vpd         != null ? Number(p.vpd.toFixed(3))         : null,
+        _prevYear: prevYear,
+      }
+    })
   }, [logs, prevLogs, heures, prevDateFin])
 
   if (isLoading) return (
@@ -408,6 +447,29 @@ function SensorChart({
 // ── Stats live du capteur sélectionné ─────────────────────────────────────────
 
 function LiveStats({ device }: { device: GoveeDevice }) {
+  if (!isSensorOnline(device.derniere_lecture)) {
+    const tiles = [
+      { Icon: Thermometer, label: 'Température' },
+      { Icon: Droplets,    label: 'Humidité' },
+      { Icon: Wind,        label: 'VPD kPa' },
+    ]
+    return (
+      <div className="mb-6">
+        <div className="grid grid-cols-3 gap-3 opacity-60">
+          {tiles.map(({ Icon, label }) => (
+            <div key={label} className="bg-gray-100 dark:bg-gray-700/50 rounded-xl p-3 text-center">
+              <Icon size={18} className="mx-auto text-gray-400 mb-1" />
+              <p className="text-2xl font-bold text-gray-400 dark:text-gray-500">--</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400">{label}</p>
+            </div>
+          ))}
+        </div>
+        <p className="flex items-center justify-center gap-1.5 text-xs text-gray-500 dark:text-gray-400 mt-2">
+          <WifiOff size={12} /> {offlineLabel(device.derniere_lecture)}
+        </p>
+      </div>
+    )
+  }
   return (
     <div className="grid grid-cols-3 gap-3 mb-6">
       <div className="bg-orange-50 dark:bg-orange-900/20 rounded-xl p-3 text-center">

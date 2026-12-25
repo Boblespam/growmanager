@@ -66,6 +66,10 @@ Individual plant within a culture.
 | `date_prelevement` | Date (nullable) | Date de prise de bouture |
 | `date_enracinement` | Date (nullable) | Date d'enracinement constatée |
 | `statut_clone` | String (nullable) | `en_attente` \| `enracine` \| `rate` |
+| `sexe` | String (nullable) | `femelle` \| `male` \| `hermaphrodite` \| NULL = inconnu (2026-11-18, voir [[features/plant-lifecycle#Sexe & reproduction (2026-11-18)]]) |
+| `date_sexage` | Date (nullable) | Date à laquelle le sexe a été constaté |
+| `conserve_repro` | Bool | Conservée pour la reproduction |
+| `reverse_sts` | Bool | Femelle reversée (STS) |
 
 Status flow: `germination → veg → floraison → sechage → curing → prete | recolte | abandonne`
 
@@ -92,6 +96,8 @@ Calendar event/action tied to a plant or a whole culture.
 Known `type_action` values: `graine_germee`, `debut_croissance`, `debut_floraison`, `passage_12_12`, `arrosage_eau`, `arrosage_engrais`, `taille`, `defoliation`, `recolte`, `observations`, `traitement`, `photo`
 
 **Catégorie Training & Taille** (`category: 'training'`, 2026-10-28) : `mise_en_place_filet`, `mise_en_place_sog`, `mise_en_place_scrog`, `tucking_scrog`, `palissage`, `hst`, `super_cropping`, `mainlining`, `etetage`, `fim`, `pincage`, `defoliation`, `lollipopping`, `schwazzing`, `tuteurage`. Toutes sauf `mise_en_place_filet` ont `parametres.intensite` ∈ `legere` / `normale` / `forte` / `intense` (`INTENSITE_OPTIONS` dans `actionTypes.ts` ; valeur historique `lourde` sur d'anciennes défoliations, affichée « Forte »). Paramètres supplémentaires : `nb_plantes_m2` (SOG), `hauteur_filet_cm` + `maille_cm` (SCROG), `nb_attaches` (palissage), `nb_tiges` (super cropping), `nb_tetes` (mainlining). `mise_en_place_filet` reste distinct de `mise_en_place_scrog` (filet posé sans palissage). Actions informationnelles, sans effet de bord côté backend.
+
+**Action `detection_carence`** (catégorie `mesure`, 2026-11-04) : `parametres.carences` = tableau de chaînes (sélection multiple) issues de la liste paramétrable `carences` (`ParametreListeValeur`, section « Suivi de culture » de Paramétrage ; défaut : N, P, K, Ca, Mg, S, Fe, Mn, Zn, Cu, B, Mo) + `parametres.intensite` (`INTENSITE_OPTIONS`). Rendu par le type de champ générique `multi_liste` (`FieldDef.listeNom`, composant `MultiListeField` dans `ActionModal.tsx`) ; `formatActionParams` joint les tableaux par virgule. Action informationnelle, sans effet de bord.
 
 **Action `photo`** : catégorie dédiée (rose) dans `actionTypes.ts`. Quand sélectionnée dans `ActionModal`, affiche une drop zone — les fichiers sont uploadés via `POST /api/photos/upload` avec `date_prise = date_action`. Un enregistrement `ActionCalendrier` de type `photo` est aussi créé avec `parametres.nb_photos`. La note de l'action sert de légende à toutes les photos uploadées. La cible (`target`) de l'action détermine `id_plant` : si `global` → photo de culture (id_plant=null) ; si plante spécifique → photo associée à la culture ET à la plante.
 

@@ -1,6 +1,6 @@
 ---
 type: roadmap
-updated: 2026-07-09
+updated: 2026-11-19
 sources: [Documentation/claude.md, Documentation/Instructions de reprises v1.txt, Documentation/GrowManager_Specifications_v4.docx]
 sprint1_completed: 2026-05-10
 ---
@@ -101,6 +101,74 @@ Motivation : recrutement des testeurs du test fermé Play bloqué par une app 10
 
 ---
 
+## Données standard pré-remplies (chantier 1 validé 2026-11-04, chantier 2 abandonné)
+
+Demande de Pik : les valeurs qu'il a saisies dans Paramétrage deviennent le standard livré à tout le monde, puis un catalogue de breeders. Plan complet et décisions : [[features/donnees-standard]]. ADR : ADR-011 dans [[architecture/decisions]].
+
+**Décisions** : inséré en base, livré par les mises à jour (APK Play et Docker), jamais d'écrasement, vérification par nom avant insertion. **Démarrage vide** (révisé 2026-11-01) : le standard se charge **uniquement via les boutons de Paramétrage** (global + par section), qui réajoutent tout ce qui manque, y compris ce que l'utilisateur a supprimé. Valeurs utilisées par le code toujours présentes sous cadenas (catégories de matériel de base + types de stock Fleur, Trim, WPFF, Hash, Rosin). Pas de variétés. Fournisseurs des packs de graines basés sur la liste paramétrable (option A).
+
+| Sprint | Contenu | État |
+|--------|---------|------|
+| S1 | Chantier 1 : extraction des listes de la base de Pik, revue (retrait du perso), JSON unique partagé serveur + APK, démarrage vide, verrouillage des 5 types de stock, boutons « Charger les valeurs standard » (global + par section), normalisation commune des noms, fournisseurs des packs sur la liste paramétrable | ✅ validé 2026-11-04 |
+| S2 | Chantier 2 : catalogue breeders | ❌ abandonné 2026-11-04 (décision Pik : liste bien trop grande, un grower amateur n'aura jamais tous ces breeders) |
+
+À faire de préférence avant le sprint I2 du multilingue (seeds par langue).
+
+---
+
+## Capteurs climat : CresControl & Home Assistant (étude validée 2026-11-19, non lancé)
+
+Objectif : sortir GrowManager (APK Play Store) « compatible CresControl », y compris pour les utilisateurs **sans serveur Docker**. Matériel de Pik : lampes Crescience + ventilateurs EC5, bundle étudié : CresControl Pro Climate Bundle (contrôleur CresControl Pro + sonde senseClimate). Décision, conséquences et options écartées : ADR-012 dans [[architecture/decisions]].
+
+**Principe** : la régulation reste dans le CresControl (climat piloté par le VPD, PID / bang-bang, schedules, scripts). GrowManager supervise et ajuste les consignes par phase. Aucune dépendance au cloud Crescience.
+
+| Profil | Source des données climat |
+|---|---|
+| Appli seule, sans serveur | Connexion directe au CresControl (Wi-Fi local) |
+| Serveur Docker GrowManager | Connecteur CresControl côté backend |
+| HA avec ou sans OpenGrowBox | Connecteur HA générique (chantier 2) |
+
+### Chantier 1 : Connecteur CresControl
+
+Un connecteur unique avec deux modes :
+- **Mode autonome** : l'appli Android se connecte directement au WebSocket local du boîtier sur le Wi-Fi de la maison.
+- **Mode serveur** : le connecteur tourne dans le backend Docker (historique continu, accès distant). Home Assistant récupère les données via l'API REST GrowManager existante.
+
+API du boîtier (Command Reference officielle) : serveur WebSocket local (port configurable, 81 dans les exemples), **sans TLS ni authentification**, syntaxe `domaine:sous-domaine:paramètre` (ex. `out-a:voltage`). Pas d'API HTTP locale ni de MQTT documentés. Librairie Python officielle `crescience-websocket-py` (très jeune), utilisable côté backend uniquement : le mode autonome (backend local TS) demande sa propre implémentation.
+
+| # | Contenu | État |
+|---|---------|------|
+| CC0 | Spike : se connecter au WebSocket local et lister tous les paramètres exposés · vérifier si le boîtier garde un historique des mesures récupérable à la reconnexion (point clé du mode autonome) · vérifier le nombre de clients WebSocket simultanés (appli GrowManager + Crescience Hub + backend) | ⏳ à faire |
+| CC1 | Mode serveur : connecteur dans le backend Docker · lecture température, humidité, VPD, point de rosée, CO2 si extension · à étudier : stockage dans `GoveeDevice` / `TemperatureLog` avec une nouvelle `source` `crescontrol` (comme Tapo et ESPHome) | ⏳ à faire |
+| CC2 | Pilotage : consignes VPD par phase, intensité lampe | ⏳ à faire |
+| CC3 | Mode autonome Android : exception cleartext (`ws://` non chiffré) · permission réseau local selon la version d'Android · si la WebView est servie en https, contenu mixte bloqué → passer par un plugin natif · arrière-plan limité (tâches toutes les 15 min au mieux) → synchro opportuniste + affichage « dernière synchro » · option « tablette collecteur » (vieux téléphone ou vieille tablette en permanence dans la pièce) | ⏳ à faire |
+| CC4 | Sécurité : isoler le CresControl sur un réseau IoT (doc utilisateur) | ⏳ à faire |
+
+**Matériel à confirmer avant CC2** : entrée 0-10 V des ventilateurs EC5 (marque / modèle à vérifier) · branchement des lampes Crescience sur les ports DIM A/B (RJ12, signal tension). Rappel sorties : out-a à out-d (0-10 V, PWM sur A), power A/B 12 V, 3 ports capteurs.
+
+À noter : CC3 lève en partie la limite actuelle du mode autonome (« capteurs inopérants, UI masquée », voir [[features/mobile-standalone]]) : la section capteurs devra réapparaître en autonome quand un CresControl est configuré.
+
+### Chantier 2 : Connecteur Home Assistant générique
+
+| # | Contenu | État |
+|---|---------|------|
+| HA1 | Lire les entités HA (API REST / WebSocket HA, token longue durée) | ⏳ à faire |
+| HA2 | Mapper les entités HA vers les capteurs GrowManager (tous matériels, dont OpenGrowBox) | ⏳ à faire |
+| HA3 | Rattacher les mesures à la culture et à la phase en cours | ⏳ à faire |
+
+À préciser : connecteur HA en mode serveur seulement, ou aussi depuis l'appli en mode autonome.
+
+---
+
+## Calendrier de suivi de culture
+
+| # | Contenu | État |
+|---|---------|------|
+| C1 | Légende cohérente (trait de couleur de catégorie sous les icônes), icônes regroupées par type (`×N`), récoltes prévues avec repli sur floraison / 12-12 de la culture, affichage par variété | ✅ DONE 2026-11-01 |
+| C2 | Action `passage_12_12` gérée par le backend (`date_passage_12_12` + recalcul récolte) mais absente du catalogue `actionTypes.ts` : la « Durée d'éclairage 12/12 » ne déclenche rien. Option proposée : programme 12/12 → renseigne `date_passage_12_12` de la culture | 💡 à décider |
+
+---
+
 ## V4 Backlog — Bilan & Plan d'action (review 2026-05-10)
 
 Source : `Documentation/GrowManager_Specifications_v4.docx` + `Documentation/growmanager_roadmap_v4_review.html`
@@ -121,7 +189,7 @@ Source : `Documentation/GrowManager_Specifications_v4.docx` + `Documentation/gro
 | J | Déduction stock engrais | ✅ DONE | Déjà implémenté dans cultures.py (lignes 455–489) — recette + liste manuelle |
 | K | Recherche globale | ✅ DONE | `GET /api/search` · `GlobalSearch.tsx` · Ctrl+K · validé 2026-05-13 |
 | L | Export PDF fiche culture | ✅ DONE | fpdf2 · `GET /api/cultures/{id}/export/pdf` · bouton 📄 PDF CultureDetail · fiche A4 : header, infos, plantes, actions, coûts, notes · validé 2026-05-14 |
-| M | PPFD / DLI | ✅ DONE | Widget StatsTab — PPFD + DLI + photopériode auto · cibles veg/floraison · alerte si surface manquante |
+| M | PPFD / DLI | ✅ DONE | Widget StatsTab — PPFD + DLI + photopériode auto · cibles veg/floraison · alerte si surface manquante · intensité dimmer prise en compte (fix 2026-10-30) |
 
 ### Plan d'action — sprints par ratio valeur/effort
 
@@ -178,6 +246,21 @@ Bouton "Export PDF" dans le header de `/calendrier` · modal date début + date 
 ---
 
 ## Completed (Post-Sprint 4)
+
+### App mobile : le clavier ne masque plus les champs ✅ DONE — validé 2026-11-18
+`MainActivity` personnalisée (`frontend/native/android/`, copiée par la CI) qui ajoute l'inset clavier (IME) à la marge basse de la WebView · `utils/keyboardScroll.ts` recentre le champ actif (écran tactile uniquement). Voir [[bugs/clavier-masque-champs-mobile]].
+
+### Capteurs Govee : vraie cause d'erreur + nouvel essai automatique ✅ DONE — validé 2026-11-18
+`cloud_v2_read` → (lecture, cause) · 2 essais sur délai dépassé / connexion / 5xx · 20 s en fond, 12 s en manuel · « Lire maintenant » en parallèle · fin du message trompeur « vérifier device_id et SKU » pour toute erreur. Déclencheur : panne Govee (502/504) du 18/11. Voir [[features/sensor-integration#Résilience aux pannes de l'API Govee (2026-11-18)]].
+
+### Sexe des plantes & reproduction (graines régulières) ✅ DONE — validé 2026-11-18
+`Plant.sexe` / `date_sexage` / `conserve_repro` / `reverse_sts` · sexage rapide sur la carte · « Écarter les mâles » (épargne les plantes conservées) · collecte de pollen depuis une plante (`Pollen.id_plant_source`) · plante mère réelle dans les croisements (`Croisement.id_plant_mere`) · `GET /croisements/plantes-repro` · mode autonome (SQLite v6). Piste ouverte : relier les pères Open Field à de vraies plantes. Voir [[features/plant-lifecycle#Sexe & reproduction (2026-11-18)]].
+
+### Suivi des constantes : fenêtre 72h + fix comparaison N-1 ✅ DONE — validé 2026-11-08
+Bouton 72h entre 48h et 7j · courbe année précédente appariée par horodatage (plus par index), corrige l'affichage N-1 en 6h/24h/48h. Voir [[features/sensor-integration#Comparaison année précédente (N-1) — fix 2026-11-08|la section]].
+
+### Capteurs hors ligne : valeurs masquées ✅ DONE — validé 2026-11-06
+`utils/sensorStatus.ts` · `--` + carte grisée + « Hors ligne depuis X » (min / h jusqu'à 48 h / j jusqu'à 30 j / « Hors ligne ») · Suivi des constantes, Dashboard, Paramétrage · graphiques intacts. Voir [[features/sensor-integration]].
 
 ### Courbes capteurs dans les calendriers ✅ DONE — validé 2026-05-15
 `SensorDayChart.tsx` · moyennes horaires (1 pt/heure) · 1 ligne par capteur · tiles min/moy/max · intégré dans `DayModal` CalendrierGlobal + panneau jour CalendrierCulture (filtré sur `id_espace`).
@@ -243,6 +326,14 @@ Voir [[log]] (2026-10-11). Écartés : taux THC/CBD sur les graines, création d
 Pistes ouvertes :
 - Fusion des doublons de variétés déjà en base
 - Rendre l'icône ✂️ de clonage plus visible
+
+---
+
+## Réalisé — Session 2026-12-03
+
+### Classement des variétés : demi-étoiles ✅ — validé 2026-12-03
+
+Notes goût, odeur, texture et facilité d'extraction au pas de 0,5 étoile, web et Android. Voir [[frontend/pages]] (ClassementVarietes) et [[log]].
 
 ---
 
@@ -344,7 +435,7 @@ Completed since Phase 1 (wiki update 2026-04-25):
 Completed since Phase 1 (wiki update 2026-04-24):
 - `/croisement` — Genetics/breeding fully implemented: Pollen stock + Croisement (F1/F2/BX/S1/IBL), pollen expiry auto-calc, graines harvest
 - `/recettes/schemas-engrais` — Nutrient schedule recipes fully implemented (RecetteEngrais + RecetteEngraisLigne par période)
-- `/classement-varietes` — ✅ Refonte validée 2026-10-02 : stats auto (rendement/pied par pot + hydro, rosin, hash, germination) + notes 5 étoiles (goût, odeur, texture, extraction), export CSV
+- `/classement-varietes` — ✅ Refonte validée 2026-10-02 : stats auto (rendement/pied par pot + hydro, rosin, hash, germination) + notes 5 étoiles (goût, odeur, texture, extraction ; demi-étoiles depuis 2026-12-03), export CSV
 - `/amendements` — Fertilizer/amendment product management (ProduitEngrais + AchatEngrais)
 - Séchage/Curing refactored — dedicated sessions model (SessionSechage, PlantSechage, SessionCuring, PlantCuring)
 - Vaporisateur inventory — `/api/vaporisateurs` (Vaporisateur + VapoConsommable, type chauffe, temp, consommables)

@@ -1,0 +1,10 @@
+Stock
+En stock
+28
+Pour extraction
+0
+En curing
+0
+Aucune plante en curing
+
+Les plantes passeront ici dès qu'elles entrent en phase de curing

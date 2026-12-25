@@ -43,6 +43,62 @@ def _backfill_historique_id_culture(conn):
             ), {"c": cands[0][0], "h": id_h})
 
 
+def _migrate_sexe_plantes(conn):
+    """Ajoute Plant.sexe et le remplit UNE seule fois (au moment où la colonne est créée) :
+    jusqu'ici toutes les plantes étaient des féminisées, des boutures/clones ou des fleurs externes
+    → 'femelle'. Seules les plantes issues de graines régulières restent à NULL (sexe inconnu).
+    Après coup, un NULL est un choix de l'utilisateur : on ne le réécrit jamais."""
+    exists = conn.execute(text(
+        "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS "
+        "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'Plant' AND COLUMN_NAME = 'sexe'"
+    )).scalar()
+    if exists:
+        return
+    conn.execute(text("ALTER TABLE Plant ADD COLUMN sexe VARCHAR(20) NULL"))
+    conn.execute(text(
+        "UPDATE Plant p LEFT JOIN Graine g ON g.id_graine = p.id_graine "
+        "SET p.sexe = 'femelle' "
+        "WHERE p.sexe IS NULL AND ("
+        "  g.id_graine IS NULL "
+        "  OR LOWER(COALESCE(g.types_graines, '')) NOT LIKE '%gul%'"
+        ")"
+    ))
+
+
+def _fix_volumes_arrosage_par_plante(conn):
+    """Les arrosages saisis « toutes les plantes » étaient éclatés en une action par plante
+    portant le volume TOTAL dans volume_l (stats ×N, stock d'engrais déduit N fois).
+    Remise au format par plante : volume_total_l = ancien volume_l, volume_l = volume par plante,
+    produits_calcules ramenés à 1 plante. Idempotent : les lignes corrigées ont volume_total_l."""
+    import json
+    rows = conn.execute(text(
+        "SELECT id_action, parametres FROM ActionCalendrier "
+        "WHERE type_action IN ('arrosage_eau', 'arrosage_engrais', 'arrosage_tco') "
+        "AND global_culture = 0 AND id_plant IS NOT NULL AND parametres IS NOT NULL"
+    )).fetchall()
+    for id_action, raw in rows:
+        try:
+            p = json.loads(raw) if isinstance(raw, str) else dict(raw)
+            if p.get("volume_total_l") is not None:
+                continue
+            vol, par = float(p.get("volume_l") or 0), float(p.get("volume_par_plante_l") or 0)
+        except (TypeError, ValueError):
+            continue
+        if par <= 0 or vol <= par * 1.05:
+            continue
+        ratio = vol / par
+        p["volume_total_l"] = vol
+        p["volume_l"] = par
+        if isinstance(p.get("produits_calcules"), list):
+            p["produits_calcules"] = [
+                {**x, "quantite": round(float(x["quantite"]) / ratio, 4)}
+                if isinstance(x, dict) and x.get("quantite") is not None else x
+                for x in p["produits_calcules"]
+            ]
+        conn.execute(text("UPDATE ActionCalendrier SET parametres = :p WHERE id_action = :id"),
+                     {"p": json.dumps(p, ensure_ascii=False), "id": id_action})
+
+
 def run_migrations():
     migrations = [
         ("Variete",          "lien_web",                 "ALTER TABLE Variete ADD COLUMN lien_web VARCHAR(500)"),
@@ -141,6 +197,12 @@ def run_migrations():
         ("NotationVariete", "note_odeur",      "ALTER TABLE NotationVariete ADD COLUMN note_odeur FLOAT NULL"),
         ("NotationVariete", "note_texture",    "ALTER TABLE NotationVariete ADD COLUMN note_texture FLOAT NULL"),
         ("NotationVariete", "note_extraction", "ALTER TABLE NotationVariete ADD COLUMN note_extraction FLOAT NULL"),
+        # Sexe & reproduction — Plant.sexe est traité à part (backfill unique, voir _migrate_sexe_plantes)
+        ("Plant",      "date_sexage",     "ALTER TABLE Plant ADD COLUMN date_sexage DATE NULL"),
+        ("Plant",      "conserve_repro",  "ALTER TABLE Plant ADD COLUMN conserve_repro TINYINT(1) NOT NULL DEFAULT 0"),
+        ("Plant",      "reverse_sts",     "ALTER TABLE Plant ADD COLUMN reverse_sts TINYINT(1) NOT NULL DEFAULT 0"),
+        ("Pollen",     "id_plant_source", "ALTER TABLE Pollen ADD COLUMN id_plant_source INT NULL"),
+        ("Croisement", "id_plant_mere",   "ALTER TABLE Croisement ADD COLUMN id_plant_mere INT NULL"),
     ]
     # Créer les tables manquantes (ProduitEngrais, TemperatureLog, etc.)
     Base.metadata.create_all(bind=engine)
@@ -283,6 +345,12 @@ def run_migrations():
         except Exception:
             pass
 
+        # Sexe des plantes (graines régulières) : colonne + backfill unique
+        try:
+            _migrate_sexe_plantes(conn)
+        except Exception as e:
+            print(f"[db_init] migration Plant.sexe : {e}", flush=True)
+
         # Migration V4-G : ajout quantite_initiale sur Stock
         try:
             result = conn.execute(text(
@@ -335,6 +403,12 @@ def run_migrations():
         except Exception:
             pass
 
+        # Migration : volumes des arrosages « toutes les plantes » ramenés au format par plante
+        try:
+            _fix_volumes_arrosage_par_plante(conn)
+        except Exception as e:
+            print(f"[migration] volumes arrosage par plante : {e}")
+
         conn.commit()
 
 
@@ -343,6 +417,7 @@ def seed_parametres():
     db = _SessionLocal()
     try:
         parametre.seed_defaults(db)
+        parametre.migrer_fournisseurs_vers_liste(db)
         app_settings.seed_defaults(db)
         stock_alert_seuils.seed_defaults(db)
     finally:
